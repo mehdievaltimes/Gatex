@@ -2,7 +2,7 @@
 
 Gatex is a focused LaTeX workspace for VS Code. It keeps source and PDF side by side and rebuilds the PDF with Tectonic as you write.
 
-Gatex 0.1.3 is distributed as a local VSIX with extension ID `gatex-local.gatex`; it is not on the VS Code Marketplace. The extension depends on LaTeX Workshop for the PDF viewer and SyncTeX navigation; Gatex runs the builds.
+Gatex 0.1.3 is distributed as a local VSIX with extension ID `gatex-local.gatex`; it is not on the VS Code Marketplace. It needs no other extension: Gatex builds with Tectonic and shows the PDF in its own tab, with double-click to jump to the source. Disable LaTeX Workshop if you have it, or it will also build on save.
 
 ## Install
 

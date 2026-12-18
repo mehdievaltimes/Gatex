@@ -135,7 +135,7 @@ def create(args: argparse.Namespace) -> int:
             if item.is_file():
                 files[item.relative_to(subtree)] = render(item.read_text(encoding="utf-8"), values)
     for required in (source, "README.md", ".gitignore", "references.bib",
-                     ".vscode/settings.json", ".vscode/extensions.json", ".vscode/tasks.json"):
+                     ".vscode/settings.json", ".vscode/tasks.json"):
         if Path(required) not in files:
             raise ProjectError(f"Framework template asset missing: {required}. Nothing created.")
     settings = {"name": name, "type": kind, "language": language, "source": source}
@@ -154,8 +154,7 @@ def create(args: argparse.Namespace) -> int:
         shutil.rmtree(target)
         raise
     print(f"Created {language} {kind}: {target}")
-    print(f"Open that folder in VS Code, then open {source}. Building needs Tectonic on PATH.")
-    print("Run LaTeX Workshop: Build LaTeX project, then View LaTeX PDF file for the right-hand preview.")
+    print(f"Open that folder in VS Code with Gatex: {source} and its PDF open side by side. Building needs Tectonic on PATH.")
     print("Terminal build (inside the project): python3 scripts/lwf.py build")
     return 0
 

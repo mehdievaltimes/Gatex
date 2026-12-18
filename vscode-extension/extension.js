@@ -8,6 +8,7 @@ const { createProject } = require('./create-project');
 const { WritingSidebar } = require('./sidebar');
 const { inspectEnvironment } = require('./environment');
 const { Builder } = require('./builder');
+const { PdfViewer, VIEW_TYPE } = require('./pdf-viewer');
 
 // Live editing is bundled from live/ with its dependencies by `npm run build`.
 function loadLive() {
@@ -15,7 +16,7 @@ function loadLive() {
   catch (error) { return error; }
 }
 
-const VIEWER = 'latex-workshop-pdf-hook';
+const VIEWER = VIEW_TYPE;
 const EXCLUDES = '**/{.git,.gatex,node_modules,build,templates,.venv}/**';
 // A file that starts a LaTeX document: \documentclass outside a comment.
 const DOCUMENT = /^[^%\n]*\\documentclass/mu;
@@ -36,7 +37,8 @@ class WritingWorkspace {
     this.environment = { status: 'checking', message: '' };
     this.environmentKey = undefined;
     this.output = vscode.window.createOutputChannel('Gatex');
-    context.subscriptions.push(this, this.output);
+    this.viewer = new PdfViewer(context, this.output);
+    context.subscriptions.push(this, this.output, this.viewer);
     this.builder = new Builder({
       output: this.output,
       changed: () => this.updateStatus(),
@@ -280,21 +282,7 @@ class WritingWorkspace {
     if (previous) await vscode.window.tabGroups.close(previous.tab, true);
     if (!project) return this.updateStatus();
     await this.context.workspaceState.update('lastProject', vscode.workspace.asRelativePath(project.configUri, true));
-    await this.quietWorkshop(project);
     this.updateStatus();
-  }
-
-  // Projects made by Gatex 0.1.3 and earlier asked LaTeX Workshop to rebuild on every
-  // save. Gatex builds itself now, so switch that off where Gatex wrote it.
-  async quietWorkshop(project) {
-    const config = vscode.workspace.getConfiguration('latex-workshop', project.root);
-    const tools = config.get('latex.tools');
-    if (!Array.isArray(tools) || !tools.some(tool => tool?.name === 'lwf')) return;
-    const value = config.inspect('latex.autoBuild.run');
-    const target = value?.workspaceFolderValue !== undefined ? vscode.ConfigurationTarget.WorkspaceFolder
-      : value?.workspaceValue !== undefined ? vscode.ConfigurationTarget.Workspace : undefined;
-    const current = target === vscode.ConfigurationTarget.WorkspaceFolder ? value.workspaceFolderValue : value?.workspaceValue;
-    if (target !== undefined && current !== 'never') await config.update('latex.autoBuild.run', 'never', target);
   }
 
   previewTab() {
@@ -315,7 +303,13 @@ class WritingWorkspace {
   }
 
   async afterBuild(project) {
-    if (same(project.pdf, this.project?.pdf)) await this.ensurePreview();
+    if (!same(project.pdf, this.project?.pdf)) return;
+    await this.ensurePreview();
+    // Show where the author is writing, the way the PDF followed the cursor before.
+    const editor = vscode.window.activeTextEditor;
+    if (editor && editor.document.uri.scheme === 'file' && editor.document.languageId === 'latex') {
+      await this.viewer.toPdf(project.pdf, editor.document.uri.fsPath, editor.selection.active.line + 1);
+    }
   }
 
   async showSource(project, explicit) {

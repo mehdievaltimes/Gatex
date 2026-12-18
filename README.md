@@ -6,7 +6,7 @@ Gatex keeps documents local. It provides no online editor, build service, or ser
 
 ## Get started
 
-Install VS Code 1.96+ and [Tectonic](https://tectonic-typesetting.github.io/) (about 20 MB; it downloads only the TeX packages a document uses) Python 3.9+ is needed only to create projects from templates. Install the Gatex VSIX from `dist/gatex-0.1.3.vsix` through **Extensions → … → Install from VSIX…**. Gatex builds with Tectonic itself and uses LaTeX Workshop to show the PDF and jump between PDF and source.
+Install VS Code 1.96+ and [Tectonic](https://tectonic-typesetting.github.io/) (about 20 MB; it downloads only the TeX packages a document uses). Python 3.9+ is needed only to create projects from templates. Install the Gatex VSIX from `dist/gatex-0.1.3.vsix` through **Extensions → … → Install from VSIX…**. Gatex needs no other extension: it builds with Tectonic and shows the PDF in its own tab. If LaTeX Workshop is installed, uninstall or disable it for writing projects, or it will also build on save.
 
 1. Open a trusted folder in VS Code and click the Gatex document icon.
 2. Click **New paper**, choose **Research paper** or **Notes**, name the project, and choose where to save it. Or open any folder that has a `.tex` file starting with `\documentclass`.

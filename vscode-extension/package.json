@@ -23,14 +23,12 @@
   "extensionKind": [
     "workspace"
   ],
-  "extensionDependencies": [
-    "James-Yu.latex-workshop"
-  ],
   "activationEvents": [
     "onStartupFinished",
     "onLanguage:latex",
     "onView:gatex.home",
-    "workspaceContains:**/project.yml"
+    "workspaceContains:**/project.yml",
+    "onCustomEditor:gatex.pdf"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -151,16 +149,18 @@
         }
       }
     },
-    "configurationDefaults": {
-      "latex-workshop.latex.autoBuild.run": "never",
-      "latex-workshop.latex.outDir": "%DIR%/build",
-      "latex-workshop.latex.autoClean.run": "never",
-      "latex-workshop.view.pdf.viewer": "tab",
-      "latex-workshop.showContextMenu": false,
-      "latex-workshop.message.error.show": false,
-      "latex-workshop.message.warning.show": false,
-      "latex-workshop.message.information.show": false
-    }
+    "customEditors": [
+      {
+        "viewType": "gatex.pdf",
+        "displayName": "Gatex PDF",
+        "selector": [
+          {
+            "filenamePattern": "*.pdf"
+          }
+        ],
+        "priority": "default"
+      }
+    ]
   },
   "scripts": {
     "build": "node ../scripts/build-live.js",
@@ -170,6 +170,7 @@
   "dependencies": {
     "@achingbrain/nat-port-mapper": "4.0.5",
     "lib0": "0.2.121",
+    "pdfjs-dist": "5.4.449",
     "ws": "8.23.3",
     "y-protocols": "1.0.7",
     "yjs": "13.6.33"

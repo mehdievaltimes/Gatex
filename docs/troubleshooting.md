@@ -8,7 +8,7 @@ Until Tectonic is found, Gatex builds nothing; an existing PDF still opens.
 
 ## The Gatex sidebar is missing
 
-Gatex 0.1.3 is a local extension package, `dist/gatex-0.1.3.vsix` in the framework checkout. It is not published on the Marketplace or bundled into generated projects. Click **Extensions → … → Install from VSIX…** and select the package. Click **Reload** if prompted, or close and reopen the window. Check that Gatex (`gatex-local.gatex`) and LaTeX Workshop are both installed.
+Gatex 0.1.3 is a local extension package, `dist/gatex-0.1.3.vsix` in the framework checkout. It is not published on the Marketplace or bundled into generated projects. Click **Extensions → … → Install from VSIX…** and select the package. Click **Reload** if prompted, or close and reopen the window. Check that Gatex (`gatex-local.gatex`) is installed. If LaTeX Workshop is installed too, disable it: it builds on save by default and adds its own sidebar.
 
 Click the **Gatex document icon** in the left activity bar. If it was hidden manually, right-click the activity bar and enable **Gatex**. Gatex requires VS Code 1.96+ and a trusted workspace. Open a folder, rather than a single `.tex` file. Use the dropdown when a folder contains several `project.yml` projects.
 
@@ -30,13 +30,11 @@ That is deliberate. A failed build's errors are held until you stop typing for 3
 
 ## Clicking the PDF does not open the source
 
-Use **double-click** in LaTeX Workshop's internal PDF tab. The framework sets `latex-workshop.view.pdf.internal.synctex.keybinding` to `double-click`; a single click retains ordinary PDF selection and links. LaTeX Workshop also supports `ctrl-click` (Cmd-click on macOS), but no unmodified single-click setting. Close and reopen an existing PDF tab after changing the gesture setting.
-
-Build successfully with the helper, which runs Tectonic with `--synctex`, and keep `build/<document>.synctex.gz` beside the PDF. Rebuild after moving a project so its SyncTeX paths refer to the new location. The PDF viewed in a separate system viewer does not use these settings. SyncTeX locates a nearby source line, so generated text, macros, and citations can map to their containing command rather than an exact word. See the [LaTeX Workshop SyncTeX guide](https://github.com/James-Yu/LaTeX-Workshop/wiki/View#synctex).
+**Double-click** the text in Gatex's PDF tab. The jump needs `build/<document>.synctex.gz`, which every Gatex build writes beside the PDF; rebuild after moving a project so its paths refer to the new location. SyncTeX finds the nearest source line, so generated text, macros and citations can map to the command that produced them rather than an exact word. After each build the PDF scrolls to the line you are editing and marks it briefly.
 
 ## Builds feel slow
 
-Tectonic recompiles the whole document on each build, so builds take about the same time whether or not `build/` exists. The first build may download packages. Large raster images, complex diagrams, and large documents cost the most time. Increase `files.autoSaveDelay` to compile less often while typing. To pause automatic compilation, set `latex-workshop.latex.autoBuild.run` to `never` and use manual builds; restore `onFileChange` afterward. The extension's **Save without Building** command cannot suppress a build when the build interval is zero. No fixed compile-time guarantee applies to arbitrary documents.
+Tectonic recompiles the whole document on each build, so builds take about the same time whether or not `build/` exists. The first build may download packages. Large raster images, complex diagrams, and large documents cost the most time. Increase `files.autoSaveDelay` to compile less often while typing. No fixed compile-time guarantee applies to arbitrary documents.
 
 ## Tectonic is missing
 

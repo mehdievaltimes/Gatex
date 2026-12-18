@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 
-// Bundles the live editing module and its libraries into vscode-extension/out/live.js, and writes
-// the licenses of every bundled library to out/THIRD-PARTY-NOTICES.txt.
+// Bundles the live editing module and its libraries into vscode-extension/out/live.js, copies the
+// pdf.js viewer files to out/pdfjs/, and writes every shipped library's license to
+// out/THIRD-PARTY-NOTICES.txt.
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -58,8 +59,21 @@ for (const input of Object.keys(result.metafile.inputs)) {
         : `Licensed under ${manifest.license}; the package ships no license file.`,
   });
 }
+// pdf.js runs in the PDF tab's webview, so it is copied rather than bundled.
+const pdfjs = path.join(extensionDirectory, 'node_modules', 'pdfjs-dist');
+const pdfjsManifest = JSON.parse(fs.readFileSync(path.join(pdfjs, 'package.json'), 'utf8'));
+fs.rmSync(path.join(out, 'pdfjs'), { recursive: true, force: true });
+fs.mkdirSync(path.join(out, 'pdfjs'), { recursive: true });
+for (const name of ['pdf.min.mjs', 'pdf.worker.min.mjs']) {
+  fs.copyFileSync(path.join(pdfjs, 'legacy', 'build', name), path.join(out, 'pdfjs', name));
+}
+packages.set('pdfjs-dist', {
+  name: 'pdfjs-dist', version: pdfjsManifest.version, license: pdfjsManifest.license,
+  text: fs.readFileSync(path.join(pdfjs, 'LICENSE'), 'utf8').trim(),
+});
+
 const notices = [...packages.values()].sort((a, b) => a.name.localeCompare(b.name))
   .map(item => `${item.name} ${item.version} (${item.license})\n${'-'.repeat(72)}\n${item.text}\n`).join('\n');
 fs.writeFileSync(path.join(out, 'THIRD-PARTY-NOTICES.txt'),
-  `Gatex live editing bundles the following libraries in out/live.js.\n\n${notices}`);
-console.log(`Gatex live editing: out/live.js with ${packages.size} bundled libraries.`);
+  `Gatex ships the following libraries: pdf.js in out/pdfjs/, the rest bundled in out/live.js.\n\n${notices}`);
+console.log(`Gatex: out/live.js and out/pdfjs/ with ${packages.size} libraries.`);
