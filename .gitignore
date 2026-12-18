@@ -43,8 +43,8 @@ node_modules/
 dist/
 *.vsix
 vscode-extension/assets/
+vscode-extension/out/
 
 # Anchored to the repository root so the same names in templates/ stay trackable.
 /.claude/
-/.devcontainer/
 /.vscode/
