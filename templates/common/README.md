@@ -6,13 +6,11 @@ This standalone LaTeX {{ kind }} project uses `{{ source }}` as its root documen
 
 Open this folder in VS Code with Gatex installed. Install [Tectonic](https://tectonic-typesetting.github.io/), which downloads only the TeX packages a document needs on first build and caches them.
 
-Click the Gatex document icon and **Show PDF** to open source and preview side by side. Edit `.tex` and `.bib` files under **Writing Files**. Auto Save saves after an 800 ms pause; saved source changes trigger a build, and the PDF refreshes after a successful compilation. Use **Build PDF** for a manual build. Double-click PDF text to jump to its nearby source location.
-
-Gatex checks for Tectonic on `PATH` before its initial and manual build actions. An existing PDF can still be opened when tools are unavailable.
+Source and PDF open side by side. Edits are saved after a short pause and the PDF rebuilds; errors are underlined once you stop typing for 3 seconds. Use **Build PDF** in the Gatex sidebar to build now or reopen a closed PDF. Double-click PDF text to jump to its nearby source location.
 
 ## Write together
 
-To edit with co-authors in real time, click **Start** under **Live editing** in the Gatex sidebar and send them the invite Gatex copies. They click **Join**, paste it and choose an empty folder the first time. Every author keeps a full copy and builds their own PDF; edits made while apart merge when you connect again. Live editing keeps its history in `.gatex/`, which Git ignores.
+To edit with co-authors in real time, click **Write together** in the Gatex sidebar and send them the invite Gatex copies. They click **Join a co-author**, paste it and choose an empty folder the first time. Every author keeps a full copy and builds their own PDF; edits made while apart merge when you connect again. Live editing keeps its history in `.gatex/`, which Git ignores.
 
 ## Build
 
@@ -32,7 +30,7 @@ The helper runs Tectonic, which compiles with XeTeX and runs the TeX and bibliog
 - `project.yml` stores the project name, type, language, and source. Language is descriptive metadata; change the Babel declaration and source text directly when adapting the document.
 - `scripts/lwf.py` and `.vscode/` provide portable builds and editor settings.
 
-Gatex initializes local Git history on `main` but creates no commit. Use **Review changes** in Gatex or VS Code's Source Control to inspect and commit your work. Configure your Git identity if needed:
+Gatex initializes local Git history on `main` but creates no commit. Use VS Code's Source Control view to inspect and commit your work. Configure your Git identity if needed:
 
 ```sh
 git config user.name "Your Name"

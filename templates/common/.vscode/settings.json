@@ -16,25 +16,8 @@
   "search.exclude": {
     "**/build/**": true
   },
-  "latex-workshop.latex.recipes": [
-    {
-      "name": "Build project (project.yml)",
-      "tools": ["lwf"]
-    }
-  ],
-  "latex-workshop.latex.tools": [
-    {
-      "name": "lwf",
-      "command": "python3",
-      "args": ["%WORKSPACE_FOLDER%/scripts/lwf.py", "build", "%DIR%"]
-    }
-  ],
-  "latex-workshop.latex.recipe.default": "first",
-  "latex-workshop.latex.build.enableMagicComments": true,
   "latex-workshop.latex.outDir": "%DIR%/build",
-  "latex-workshop.latex.autoBuild.run": "onFileChange",
-  "latex-workshop.latex.autoBuild.interval": 0,
-  "latex-workshop.latex.autoBuild.cleanAndRetry.enabled": false,
+  "latex-workshop.latex.autoBuild.run": "never",
   "latex-workshop.latex.autoClean.run": "never",
   "latex-workshop.showContextMenu": false,
   "latex-workshop.message.information.show": false,

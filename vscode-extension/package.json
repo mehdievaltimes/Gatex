@@ -1,28 +1,36 @@
 {
   "name": "gatex",
   "displayName": "Gatex",
-  "description": "Keep LaTeX source and its live PDF together, with SyncTeX navigation and VS Code's Git interface.",
+  "description": "Write LaTeX with a live PDF beside it, and co-write in real time from your own computer.",
   "version": "0.1.3",
   "publisher": "gatex-local",
   "license": "MIT",
   "engines": {
     "vscode": "^1.96.0"
   },
-  "categories": ["Other"],
-  "keywords": ["latex", "pdf", "writing", "synctex", "git", "collaboration", "real-time"],
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "latex",
+    "pdf",
+    "writing",
+    "tectonic",
+    "collaboration",
+    "real-time"
+  ],
   "main": "./extension.js",
-  "extensionKind": ["workspace"],
-  "extensionDependencies": ["James-Yu.latex-workshop"],
+  "extensionKind": [
+    "workspace"
+  ],
+  "extensionDependencies": [
+    "James-Yu.latex-workshop"
+  ],
   "activationEvents": [
     "onStartupFinished",
+    "onLanguage:latex",
     "onView:gatex.home",
-    "onView:gatex.files",
-    "onCommand:gatex.newProject",
-    "workspaceContains:**/project.yml",
-    "onCommand:gatex.openWorkspace",
-    "onCommand:gatex.togglePreview",
-    "onCommand:gatex.build",
-    "onCommand:gatex.openSourceControl"
+    "workspaceContains:**/project.yml"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -36,129 +44,91 @@
   },
   "contributes": {
     "viewsContainers": {
-      "activitybar": [{ "id": "gatex", "title": "Gatex", "icon": "media/gatex.svg" }]
+      "activitybar": [
+        {
+          "id": "gatex",
+          "title": "Gatex",
+          "icon": "media/gatex.svg"
+        }
+      ]
     },
     "views": {
       "gatex": [
-        { "type": "webview", "id": "gatex.home", "name": "Writing", "contextualTitle": "Gatex" },
-        { "id": "gatex.files", "name": "Writing Files", "contextualTitle": "Gatex", "when": "gatex.hasProject" }
+        {
+          "type": "webview",
+          "id": "gatex.home",
+          "name": "Writing",
+          "contextualTitle": "Gatex"
+        }
       ]
     },
     "viewsWelcome": [
-      { "view": "gatex.home", "contents": "Trust this folder to start writing with Gatex.\n[Manage Workspace Trust](command:workbench.trust.manage)", "when": "!isWorkspaceTrusted" }
+      {
+        "view": "gatex.home",
+        "contents": "Trust this folder to start writing with Gatex.\n[Manage Workspace Trust](command:workbench.trust.manage)",
+        "when": "!isWorkspaceTrusted"
+      }
     ],
     "commands": [
       {
-        "command": "gatex.showHome", "title": "Show Writing Controls", "category": "Gatex", "icon": "$(book)"
-      },
-      {
-        "command": "gatex.openFile", "title": "Open File", "category": "Gatex"
-      },
-      {
-        "command": "gatex.newFile", "title": "New File", "category": "Gatex", "icon": "$(new-file)",
-        "enablement": "gatex.hasProject && isWorkspaceTrusted"
-      },
-      {
-        "command": "gatex.newFolder", "title": "New Folder", "category": "Gatex", "icon": "$(new-folder)",
-        "enablement": "gatex.hasProject && isWorkspaceTrusted"
-      },
-      {
-        "command": "gatex.importFiles", "title": "Import Files", "category": "Gatex", "icon": "$(cloud-upload)",
-        "enablement": "gatex.hasProject && isWorkspaceTrusted"
-      },
-      {
-        "command": "gatex.revealFile", "title": "Reveal in Explorer", "category": "Gatex"
-      },
-      {
         "command": "gatex.newProject",
-        "title": "New Project",
+        "title": "New Paper",
         "category": "Gatex",
-        "icon": "$(new-file)",
         "enablement": "isWorkspaceTrusted"
       },
       {
-        "command": "gatex.openWorkspace",
-        "title": "Open Writing Workspace",
-        "category": "Gatex",
-        "icon": "$(open-preview)",
-        "enablement": "isWorkspaceTrusted && workspaceFolderCount != 0"
-      },
-      {
-        "command": "gatex.togglePreview",
-        "title": "Toggle Persistent PDF Preview",
-        "category": "Gatex",
-        "enablement": "isWorkspaceTrusted && workspaceFolderCount != 0"
-      },
-      {
         "command": "gatex.build",
-        "title": "Build Project",
+        "title": "Build PDF",
         "category": "Gatex",
         "icon": "$(play)",
         "enablement": "isWorkspaceTrusted && workspaceFolderCount != 0"
       },
       {
-        "command": "gatex.openSourceControl",
-        "title": "Open Source Control",
+        "command": "gatex.live.host",
+        "title": "Write Together (Host)",
         "category": "Gatex",
-        "icon": "$(source-control)"
+        "enablement": "gatex.hasProject && isWorkspaceTrusted"
       },
       {
-        "command": "gatex.live.host", "title": "Start Live Editing (Host)", "category": "Gatex",
-        "icon": "$(broadcast)", "enablement": "gatex.hasProject && isWorkspaceTrusted"
+        "command": "gatex.live.join",
+        "title": "Join a Co-author",
+        "category": "Gatex",
+        "enablement": "isWorkspaceTrusted"
       },
       {
-        "command": "gatex.live.join", "title": "Join Live Editing", "category": "Gatex",
-        "icon": "$(plug)", "enablement": "isWorkspaceTrusted"
+        "command": "gatex.live.copyInvite",
+        "title": "Copy Live Invite",
+        "category": "Gatex"
       },
-      { "command": "gatex.live.copyInvite", "title": "Copy Live Editing Invite", "category": "Gatex", "icon": "$(copy)" },
-      { "command": "gatex.live.stop", "title": "Stop Live Editing", "category": "Gatex", "icon": "$(debug-stop)" },
-      { "command": "gatex.live.menu", "title": "Live Editing…", "category": "Gatex" }
+      {
+        "command": "gatex.live.stop",
+        "title": "Stop Live Editing",
+        "category": "Gatex"
+      },
+      {
+        "command": "gatex.live.menu",
+        "title": "Live Editing…",
+        "category": "Gatex"
+      }
     ],
     "menus": {
       "commandPalette": [
-        { "command": "gatex.openFile", "when": "false" },
-        { "command": "gatex.revealFile", "when": "false" },
-        { "command": "gatex.live.menu", "when": "false" }
-      ],
-      "view/title": [
-        { "command": "gatex.newFile", "when": "view == gatex.files", "group": "navigation@1" },
-        { "command": "gatex.newFolder", "when": "view == gatex.files", "group": "navigation@2" },
-        { "command": "gatex.importFiles", "when": "view == gatex.files", "group": "navigation@3" }
-      ],
-      "view/item/context": [
-        { "command": "gatex.newFile", "when": "view == gatex.files && viewItem == gatex.folder", "group": "1_create@1" },
-        { "command": "gatex.newFolder", "when": "view == gatex.files && viewItem == gatex.folder", "group": "1_create@2" },
-        { "command": "gatex.importFiles", "when": "view == gatex.files && viewItem == gatex.folder", "group": "1_create@3" },
-        { "command": "gatex.revealFile", "when": "view == gatex.files", "group": "2_manage" }
+        {
+          "command": "gatex.live.menu",
+          "when": "false"
+        }
       ],
       "editor/title": [
         {
           "command": "gatex.build",
           "when": "gatex.hasProject && resourceExtname == .tex && isWorkspaceTrusted",
           "group": "navigation@1"
-        },
-        {
-          "command": "gatex.openWorkspace",
-          "when": "gatex.hasProject && resourceExtname == .tex && isWorkspaceTrusted",
-          "group": "navigation@2"
         }
       ]
     },
     "configuration": {
       "title": "Gatex",
       "properties": {
-        "gatex.autoOpenPreview": {
-          "type": "boolean",
-          "default": true,
-          "scope": "resource",
-          "description": "Open the writing workspace automatically at startup and when switching to another Gatex project's LaTeX source."
-        },
-        "gatex.keepPreviewOpen": {
-          "type": "boolean",
-          "default": true,
-          "scope": "resource",
-          "description": "Reopen a closed PDF preview while the Gatex writing workspace is active. Use Gatex: Toggle Persistent PDF Preview to pause this behavior."
-        },
         "gatex.live.name": {
           "type": "string",
           "default": "",
@@ -180,6 +150,16 @@
           "description": "While hosting, ask your router (UPnP) to forward a public port, so that co-authors on other networks can connect."
         }
       }
+    },
+    "configurationDefaults": {
+      "latex-workshop.latex.autoBuild.run": "never",
+      "latex-workshop.latex.outDir": "%DIR%/build",
+      "latex-workshop.latex.autoClean.run": "never",
+      "latex-workshop.view.pdf.viewer": "tab",
+      "latex-workshop.showContextMenu": false,
+      "latex-workshop.message.error.show": false,
+      "latex-workshop.message.warning.show": false,
+      "latex-workshop.message.information.show": false
     }
   },
   "scripts": {

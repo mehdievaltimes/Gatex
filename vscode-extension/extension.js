@@ -1,12 +1,13 @@
 'use strict';
 
+const fs = require('node:fs/promises');
 const path = require('node:path');
 const vscode = require('vscode');
 const { parseProject } = require('./project');
 const { createProject } = require('./create-project');
 const { WritingSidebar } = require('./sidebar');
-const { newItem, importFiles, openFile } = require('./file-actions');
 const { inspectEnvironment } = require('./environment');
+const { Builder } = require('./builder');
 
 // Live editing is bundled from live/ with its dependencies by `npm run build`.
 function loadLive() {
@@ -15,7 +16,10 @@ function loadLive() {
 }
 
 const VIEWER = 'latex-workshop-pdf-hook';
-const EXCLUDES = '**/{.git,node_modules,build,templates,.venv}/**';
+const EXCLUDES = '**/{.git,.gatex,node_modules,build,templates,.venv}/**';
+// A file that starts a LaTeX document: \documentclass outside a comment.
+const DOCUMENT = /^[^%\n]*\\documentclass/mu;
+const MAGIC_ROOT = /^\s*%\s*!\s*tex\s+root\s*=\s*(.+?)\s*$/imu;
 const same = (a, b) => a?.toString() === b?.toString();
 const parent = uri => uri.with({ path: path.posix.dirname(uri.path) });
 
@@ -24,34 +28,26 @@ class WritingWorkspace {
     this.context = context;
     this.disposed = false;
     this.project = undefined;
+    this.projects = [];
     this.sequence = Promise.resolve();
     this.attemptedBuilds = new Set();
-    this.previewSuppressed = false;
-    this.projects = [];
-    this.building = new Set();
-    this.message = 'Saved edits update the PDF automatically.';
-    this.showAllFiles = false;
-    this.environment = { status: 'checking', message: 'Checking your writing tools…' };
+    // The author closed the PDF; leave it closed until they ask to build.
+    this.previewClosed = false;
+    this.environment = { status: 'checking', message: '' };
     this.environmentKey = undefined;
     this.output = vscode.window.createOutputChannel('Gatex');
-    this.status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 5);
-    this.status.command = 'gatex.showHome';
-    context.subscriptions.push(this, this.output, this.status);
+    context.subscriptions.push(this, this.output);
+    this.builder = new Builder({
+      output: this.output,
+      changed: () => this.updateStatus(),
+      built: project => this.enqueue(() => this.afterBuild(project)),
+    });
     const action = callback => (...args) => this.enqueue(() => callback(...args), true);
     this.sidebar = new WritingSidebar(context, {
       newProject: action(() => createProject(context, this.output)),
-      openWorkspace: action(() => this.open(true)),
-      build: action(() => this.buildSelected()),
-      showPdf: action(() => this.open(true)),
-      openSourceControl: () => vscode.commands.executeCommand('workbench.view.scm'),
-      showProblems: () => vscode.commands.executeCommand('workbench.actions.view.problems'),
-      togglePreview: action(() => this.toggle()),
       openFolder: action(() => this.openFolder()),
-      showOutput: action(() => this.showOutput()),
-      openSettings: action(() => this.project && this.openSettings()),
-      openSource: action(uri => openFile(this.project, uri)),
+      build: action(() => this.buildSelected()),
       selectProject: action(uri => this.openProject(uri)),
-      toggleFiles: action(() => { this.showAllFiles = !this.showAllFiles; this.updateStatus(); }),
       checkEnvironment: action(async () => {
         if (await this.checkEnvironment(true)) await this.present(this.project, true);
       }),
@@ -72,48 +68,21 @@ class WritingWorkspace {
     if (this.live) context.subscriptions.push(this.live);
   }
 
-  config() {
-    return vscode.workspace.getConfiguration('gatex', this.project?.root);
-  }
-
-  paused() { return this.context.workspaceState.get('previewPaused', false); }
-
-  persist() {
-    return !this.paused() && this.config().get('keepPreviewOpen', true);
-  }
-
   updateStatus() {
     if (this.disposed) return;
-    this.status.text = this.paused() ? '$(book) Gatex: preview paused' : '$(book) Gatex';
-    this.status.tooltip = 'Show Gatex writing controls';
-    if (vscode.workspace.workspaceFolders?.length) this.status.show();
-    else this.status.hide();
     void vscode.commands.executeCommand('setContext', 'gatex.hasProject', Boolean(this.project));
+    const state = this.builder.state;
     void this.sidebar?.update({
-      project: this.project && {
-        name: this.project.settings.name || path.posix.basename(this.project.root.path),
-        root: this.project.root, source: this.project.source, pdf: this.project.pdf,
-        language: this.project.settings.language,
-      },
+      project: this.project && { name: this.project.settings.name || path.posix.basename(this.project.root.path), configUri: this.project.configUri },
       projects: this.projects.map(item => ({
         name: item.settings.name || vscode.workspace.asRelativePath(item.root, true),
         configUri: item.configUri,
       })),
-      paused: this.paused(), building: this.building.has(this.project?.configUri.toString()),
-      message: this.project ? this.message : '', showAllFiles: this.showAllFiles,
-      errors: this.errorCount(),
+      building: state.building,
+      message: this.project && this.environment.status === 'ready' ? state.message : '',
       environment: this.environment,
       live: this.live?.info(),
     });
-  }
-
-  errorCount() {
-    if (!this.project) return 0;
-    const root = this.project.root;
-    return vscode.languages.getDiagnostics().reduce((total, [uri, diagnostics]) => {
-      if (uri.scheme !== root.scheme || uri.authority !== root.authority || !uri.path.startsWith(root.path + '/')) return total;
-      return total + diagnostics.filter(item => item.severity === vscode.DiagnosticSeverity.Error).length;
-    }, 0);
   }
 
   async refreshProjects() {
@@ -123,13 +92,10 @@ class WritingWorkspace {
       catch (error) { this.output.appendLine(`${uri.fsPath}: ${error.message}`); return undefined; }
     }));
     this.projects = found.filter(Boolean).sort((a, b) => a.root.path.localeCompare(b.root.path));
-    if (this.project) {
+    if (this.project && !this.project.loose) {
       const selected = this.projects.find(item => same(item.configUri, this.project.configUri));
       if (selected) await this.select(selected);
-      else {
-        this.project = undefined;
-        this.watcher?.dispose();
-      }
+      else await this.select(undefined);
     }
     this.updateStatus();
   }
@@ -137,24 +103,9 @@ class WritingWorkspace {
   async openFolder() {
     const folders = await vscode.window.showOpenDialog({
       canSelectFiles: false, canSelectFolders: true, canSelectMany: false,
-      title: 'Open a writing project', openLabel: 'Open project',
+      title: 'Open a folder with your paper', openLabel: 'Open',
     });
     if (folders?.length) await vscode.commands.executeCommand('vscode.openFolder', folders[0], false);
-  }
-
-  async showOutput() {
-    if (this.environment.status !== 'ready') {
-      this.output.show(true);
-      return;
-    }
-    const log = this.project && vscode.Uri.joinPath(this.project.root, 'build', 'lwf-build.log');
-    if (log && await this.exists(log)) {
-      await vscode.window.showTextDocument(log, { viewColumn: vscode.ViewColumn.One, preview: false });
-    } else this.output.show(true);
-  }
-
-  async openSettings() {
-    await vscode.window.showTextDocument(this.project.configUri, { viewColumn: vscode.ViewColumn.One, preview: false });
   }
 
   async openProject(configUri) {
@@ -164,49 +115,38 @@ class WritingWorkspace {
   }
 
   async buildSelected() {
-    const project = this.project ? await this.readProject(this.project.configUri) : await this.choose(true);
+    const project = this.project && !this.project.loose ? await this.readProject(this.project.configUri) : await this.choose(true);
     if (!project) return;
     await this.select(project);
-    this.previewSuppressed = false;
-    await this.build(project);
+    this.previewClosed = false;
+    if (!(await this.checkEnvironment(true))) {
+      await vscode.commands.executeCommand('workbench.view.extension.gatex');
+      return;
+    }
+    await this.builder.build();
+    await this.ensurePreview();
   }
 
   async checkEnvironment(force = false) {
     if (!this.project) return false;
-    const project = this.project;
-    const key = project.configUri.toString();
+    const key = this.project.configUri.toString();
     if (!force && this.environmentKey === key) return this.environment.status === 'ready';
-    this.environment = { status: 'checking', message: 'Checking your writing tools…' };
-    this.updateStatus();
     this.environment = await inspectEnvironment();
     this.environmentKey = key;
-    if (this.environment.status !== 'ready') {
-      this.output.appendLine(`Writing setup: missing ${this.environment.missing.join(', ')} on this environment's PATH.`);
-      this.output.appendLine(this.environment.message);
-      this.message = '';
-    } else this.message = 'Saved edits update the PDF automatically.';
+    if (this.environment.status !== 'ready') this.output.appendLine(this.environment.message);
     this.updateStatus();
     return this.environment.status === 'ready';
   }
 
-  // Serialize layout operations; compilation remains LaTeX Workshop's job.
+  // Serialize layout operations so they never interleave.
   enqueue(action, report = false) {
     this.sequence = this.sequence.then(async () => {
       if (!this.disposed && vscode.workspace.isTrusted) await action();
     }).catch(error => {
       this.output.appendLine(String(error.stack || error));
-      this.message = 'Something needs attention. Open Advanced → Build output for details.';
-      this.updateStatus();
       if (report) void vscode.window.showErrorMessage(`Gatex: ${error.message || error}`);
     });
     return this.sequence;
-  }
-
-  schedulePreview() {
-    clearTimeout(this.previewTimer);
-    this.previewTimer = setTimeout(() => {
-      void this.enqueue(() => this.ensurePreview());
-    }, 350);
   }
 
   async exists(uri) {
@@ -217,6 +157,12 @@ class WritingWorkspace {
     }
   }
 
+  async text(uri) {
+    const open = vscode.workspace.textDocuments.find(document => same(document.uri, uri));
+    if (open) return open.getText();
+    try { return await fs.readFile(uri.fsPath, 'utf8'); } catch { return ''; }
+  }
+
   async readProject(configUri) {
     const folder = vscode.workspace.getWorkspaceFolder(configUri);
     if (!folder) throw new Error('Open the project folder before using Gatex.');
@@ -225,10 +171,53 @@ class WritingWorkspace {
     const root = parent(configUri);
     const source = vscode.Uri.joinPath(root, settings.source);
     if (!(await this.exists(source))) throw new Error(`Missing source: ${source.fsPath}`);
+    return { settings, root, source, configUri, pdf: this.pdfFor(root, source) };
+  }
+
+  pdfFor(root, source) {
+    return vscode.Uri.joinPath(root, 'build', path.posix.basename(source.path).replace(/\.tex$/iu, '.pdf'));
+  }
+
+  // Any .tex file that starts a document can be built; project.yml is optional.
+  looseProject(source) {
+    const root = parent(source);
     return {
-      settings, root, source, configUri,
-      pdf: vscode.Uri.joinPath(root, 'build', settings.source.replace(/\.tex$/u, '.pdf')),
+      settings: { name: path.posix.basename(source.path, '.tex') }, root, source,
+      configUri: source, pdf: this.pdfFor(root, source), loose: true,
     };
+  }
+
+  async documentFor(uri) {
+    if (!uri || uri.scheme !== 'file' || path.posix.extname(uri.path).toLowerCase() !== '.tex') return undefined;
+    const folder = vscode.workspace.getWorkspaceFolder(uri);
+    if (!folder) return undefined;
+    const text = await this.text(uri);
+    const magic = MAGIC_ROOT.exec(text);
+    if (magic) {
+      const target = vscode.Uri.joinPath(parent(uri), magic[1]);
+      if (vscode.workspace.getWorkspaceFolder(target) && await this.exists(target)) return this.looseProject(target);
+    }
+    if (DOCUMENT.test(text)) return this.looseProject(uri);
+    // A section file: use the one document beside it, or one folder up.
+    for (let dir = parent(uri), steps = 0; steps < 2; dir = parent(dir), steps += 1) {
+      if (!vscode.workspace.getWorkspaceFolder(dir)) break;
+      const documents = await this.documentsIn(dir);
+      if (documents.length === 1) return this.looseProject(documents[0]);
+      if (same(dir, folder.uri)) break;
+    }
+    return undefined;
+  }
+
+  async documentsIn(dir) {
+    let entries = [];
+    try { entries = await vscode.workspace.fs.readDirectory(dir); } catch { return []; }
+    const found = [];
+    for (const [name, type] of entries) {
+      if (!(type & vscode.FileType.File) || !name.toLowerCase().endsWith('.tex')) continue;
+      const uri = vscode.Uri.joinPath(dir, name);
+      if (DOCUMENT.test(await this.text(uri))) found.push(uri);
+    }
+    return found;
   }
 
   async nearest(uri) {
@@ -241,20 +230,34 @@ class WritingWorkspace {
       if (same(dir, folder.uri)) break;
       dir = parent(dir);
     }
-    return undefined;
+    return this.documentFor(uri);
   }
 
   async choose(interactive) {
-    const active = await this.nearest(vscode.window.activeTextEditor?.document.uri);
+    const activeUri = vscode.window.activeTextEditor?.document.uri;
+    const active = await this.nearest(activeUri);
     if (active) return active;
     const saved = this.context.workspaceState.get('lastProject');
     const candidates = await vscode.workspace.findFiles('**/project.yml', EXCLUDES);
     const remembered = candidates.find(uri => vscode.workspace.asRelativePath(uri, true) === saved);
     if (remembered) return this.readProject(remembered);
     if (candidates.length === 1) return this.readProject(candidates[0]);
+    if (!candidates.length) {
+      const documents = [];
+      for (const folder of vscode.workspace.workspaceFolders || []) documents.push(...await this.documentsIn(folder.uri));
+      if (documents.length === 1) return this.looseProject(documents[0]);
+      if (interactive && documents.length > 1) {
+        const choice = await vscode.window.showQuickPick(documents.map(uri => ({
+          label: path.posix.basename(uri.path), description: vscode.workspace.asRelativePath(parent(uri), true), uri,
+        })), { title: 'Which document?', placeHolder: 'Choose the file to build' });
+        return choice && this.looseProject(choice.uri);
+      }
+    }
     if (!interactive) return undefined;
     if (!candidates.length) {
-      await vscode.commands.executeCommand('workbench.view.extension.gatex');
+      if (activeUri && path.posix.extname(activeUri.path).toLowerCase() === '.tex') {
+        void vscode.window.showWarningMessage(`${path.posix.basename(activeUri.path)} has no \\documentclass line, so there is no document to build. Start it with \\documentclass{article}, or click New paper in Gatex.`);
+      } else await vscode.commands.executeCommand('workbench.view.extension.gatex');
       return undefined;
     }
     const choice = await vscode.window.showQuickPick(candidates.map(uri => ({
@@ -264,25 +267,34 @@ class WritingWorkspace {
   }
 
   async select(project) {
-    if (same(this.project?.pdf, project.pdf)) {
+    if (project && same(this.project?.pdf, project.pdf)) {
       this.project = project;
+      this.builder.select(project);
       return;
     }
-    const previousPreview = this.previewTab();
-    this.watcher?.dispose();
+    const previous = this.previewTab();
     this.project = project;
+    this.builder.select(project);
     this.environmentKey = undefined;
-    this.message = 'Saved edits update the PDF automatically.';
-    this.previewSuppressed = false;
-    if (previousPreview) await vscode.window.tabGroups.close(previousPreview.tab, true);
+    this.previewClosed = false;
+    if (previous) await vscode.window.tabGroups.close(previous.tab, true);
+    if (!project) return this.updateStatus();
     await this.context.workspaceState.update('lastProject', vscode.workspace.asRelativePath(project.configUri, true));
-    this.watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(project.root, 'build/*.pdf'));
-    const ready = uri => {
-      if (same(uri, this.project?.pdf) && !this.paused() && !this.previewSuppressed) this.schedulePreview();
-    };
-    this.watcher.onDidCreate(ready);
-    this.watcher.onDidChange(ready);
+    await this.quietWorkshop(project);
     this.updateStatus();
+  }
+
+  // Projects made by Gatex 0.1.3 and earlier asked LaTeX Workshop to rebuild on every
+  // save. Gatex builds itself now, so switch that off where Gatex wrote it.
+  async quietWorkshop(project) {
+    const config = vscode.workspace.getConfiguration('latex-workshop', project.root);
+    const tools = config.get('latex.tools');
+    if (!Array.isArray(tools) || !tools.some(tool => tool?.name === 'lwf')) return;
+    const value = config.inspect('latex.autoBuild.run');
+    const target = value?.workspaceFolderValue !== undefined ? vscode.ConfigurationTarget.WorkspaceFolder
+      : value?.workspaceValue !== undefined ? vscode.ConfigurationTarget.Workspace : undefined;
+    const current = target === vscode.ConfigurationTarget.WorkspaceFolder ? value.workspaceFolderValue : value?.workspaceValue;
+    if (target !== undefined && current !== 'never') await config.update('latex.autoBuild.run', 'never', target);
   }
 
   previewTab() {
@@ -294,155 +306,82 @@ class WritingWorkspace {
     return undefined;
   }
 
-  async ensurePreview(force = false) {
-    if (!this.project || (!force && (this.paused() || this.previewSuppressed))) return;
-    const existing = this.previewTab();
-    if (existing?.tab.isActive && !force) return;
+  async ensurePreview() {
+    if (!this.project || this.previewClosed || this.previewTab()) return;
     if (!(await this.exists(this.project.pdf))) return;
     await vscode.commands.executeCommand('vscode.openWith', this.project.pdf, VIEWER, {
       viewColumn: vscode.ViewColumn.Two, preserveFocus: true, preview: false,
     });
-    // Explicitly opening a workspace may move a manually relocated viewer back.
-    if (existing && existing.group.viewColumn !== vscode.ViewColumn.Two) {
-      await vscode.window.tabGroups.close(existing.tab, true);
-    }
+  }
+
+  async afterBuild(project) {
+    if (same(project.pdf, this.project?.pdf)) await this.ensurePreview();
   }
 
   async showSource(project, explicit) {
     const editor = vscode.window.activeTextEditor;
     const current = editor && await this.nearest(editor.document.uri);
-    const keepSection = editor?.document.languageId === 'latex' && same(current?.configUri, project.configUri);
-    const document = keepSection ? editor.document : await vscode.workspace.openTextDocument(project.source);
+    const keep = editor?.document.languageId === 'latex' && same(current?.pdf, project.pdf);
+    const document = keep ? editor.document : await vscode.workspace.openTextDocument(project.source);
     await vscode.window.showTextDocument(document, {
       viewColumn: vscode.ViewColumn.One, preserveFocus: !explicit,
-      preview: false, ...(keepSection ? { selection: editor.selection } : {}),
-    });
-  }
-
-  async build(project) {
-    if (!(await this.checkEnvironment(true))) {
-      await vscode.commands.executeCommand('workbench.view.extension.gatex');
-      return;
-    }
-    // Workshop needs the root in the active editor when it resolves a manual build.
-    await vscode.window.showTextDocument(project.source, { viewColumn: vscode.ViewColumn.One, preview: false });
-    const key = project.configUri.toString();
-    if (this.building.has(key)) return;
-    this.building.add(key);
-    this.message = 'Building your PDF…';
-    this.updateStatus();
-    // Leave layout controls responsive while Workshop drains its build queue.
-    // A completion for an old project must never reopen its PDF after a switch.
-    void vscode.commands.executeCommand('latex-workshop.build').then(() => {
-      void this.enqueue(async () => {
-        this.building.delete(key);
-        if (same(project.configUri, this.project?.configUri)) {
-          this.message = this.errorCount() ? 'Fix the marked errors to update your PDF.' : 'Saved edits update the PDF automatically.';
-          await this.ensurePreview();
-        }
-        this.updateStatus();
-      });
-    }, error => {
-      if (this.disposed) return;
-      this.building.delete(key);
-      this.message = 'The PDF could not be built. Open Advanced → Build output for details.';
-      this.updateStatus();
-      this.output.appendLine(String(error.stack || error));
-      void vscode.window.showErrorMessage(`Gatex build: ${error.message || error}`);
+      preview: false, ...(keep ? { selection: editor.selection } : {}),
     });
   }
 
   async open(interactive = false) {
-    if (!interactive && this.paused()) return;
     const project = await this.choose(interactive);
-    if (!project) return;
-    if (!interactive && !vscode.workspace.getConfiguration('gatex', project.root).get('autoOpenPreview', true)) return;
-    await this.present(project, interactive);
+    if (project) await this.present(project, interactive);
   }
 
   async present(project, interactive) {
-    if (interactive) {
-      await this.context.workspaceState.update('previewPaused', false);
-      this.previewSuppressed = false;
-    }
+    if (!project) return;
     await this.select(project);
-    this.updateStatus();
-    const ready = await this.checkEnvironment();
-    if (!ready) {
-      // Do not discover a TeX root or request compilation before setup is ready.
-      // Existing output remains useful and can be viewed without a TeX install.
-      if (await this.exists(project.pdf)) await this.ensurePreview(true);
+    if (interactive) this.previewClosed = false;
+    if (!(await this.checkEnvironment())) {
+      // Existing output stays viewable without Tectonic.
+      await this.ensurePreview();
       await vscode.commands.executeCommand('workbench.view.extension.gatex');
       return;
     }
     await this.showSource(project, interactive);
-    if (await this.exists(project.pdf)) {
-      await this.ensurePreview(true);
-    } else if (interactive || !this.attemptedBuilds.has(project.pdf.toString())) {
-      // Failed builds remain visible in Workshop. Never enter an automatic retry loop.
+    if (await this.exists(project.pdf)) await this.ensurePreview();
+    else if (interactive || !this.attemptedBuilds.has(project.pdf.toString())) {
+      // Build a missing PDF once; later builds follow edits.
       this.attemptedBuilds.add(project.pdf.toString());
-      await this.build(project);
-    }
-  }
-
-  async toggle() {
-    await this.context.workspaceState.update('previewPaused', !this.paused());
-    this.updateStatus();
-    if (!this.paused()) await this.open(true);
-    else {
-      this.message = 'Preview paused. You can close the PDF; click Show PDF to return.';
-      this.updateStatus();
+      void this.builder.build();
     }
   }
 
   start() {
     const sub = this.context.subscriptions;
     const command = (name, action) => sub.push(vscode.commands.registerCommand(name, (...args) => this.enqueue(() => action(...args), true)));
-    command('gatex.showHome', () => vscode.commands.executeCommand('workbench.view.extension.gatex'));
-    command('gatex.openWorkspace', () => this.open(true));
     command('gatex.newProject', () => createProject(this.context, this.output));
-    command('gatex.togglePreview', () => this.toggle());
     command('gatex.build', () => this.buildSelected());
-    command('gatex.openFile', input => openFile(this.project, input));
-    command('gatex.newFile', input => newItem(this.project, input));
-    command('gatex.newFolder', input => newItem(this.project, input, true));
-    command('gatex.importFiles', input => importFiles(this.project, input));
-    command('gatex.revealFile', input => {
-      const uri = input?.uri || input?.resourceUri;
-      if (vscode.Uri.isUri(uri)) return vscode.commands.executeCommand('revealInExplorer', uri);
-    });
-    sub.push(vscode.commands.registerCommand('gatex.openSourceControl', () => vscode.commands.executeCommand('workbench.view.scm')));
-    sub.push(vscode.languages.onDidChangeDiagnostics(() => this.updateStatus()));
+    sub.push(this.builder);
     sub.push(vscode.window.onDidChangeActiveTextEditor(editor => {
       if (editor?.document.languageId !== 'latex') return;
       void this.enqueue(async () => {
-        if (this.paused()) return;
         const project = await this.nearest(editor.document.uri);
-        if (!project || !vscode.workspace.getConfiguration('gatex', project.root).get('autoOpenPreview', true)) return;
-        if (!same(project.configUri, this.project?.configUri)) await this.open();
-        else await this.ensurePreview();
+        if (project && !same(project.pdf, this.project?.pdf)) await this.present(project, false);
+      });
+    }));
+    sub.push(vscode.workspace.onDidSaveTextDocument(document => {
+      // Saving a new \documentclass line makes a loose file buildable.
+      if (this.project || document.languageId !== 'latex') return;
+      void this.enqueue(async () => {
+        const project = await this.nearest(document.uri);
+        if (project && !this.project) await this.present(project, false);
       });
     }));
     sub.push(vscode.window.tabGroups.onDidChangeTabs(event => {
       if (this.project && event.closed.some(tab =>
         tab.input instanceof vscode.TabInputCustom && same(tab.input.uri, this.project.pdf))) {
-        if (this.persist()) this.schedulePreview();
-        else this.previewSuppressed = true;
-      }
-    }));
-    sub.push(vscode.workspace.onDidChangeConfiguration(event => {
-      if (event.affectsConfiguration('gatex')) {
-        this.previewSuppressed = false;
-        this.updateStatus();
-        void this.enqueue(() => this.open());
+        this.previewClosed = true;
       }
     }));
     sub.push(vscode.workspace.onDidChangeWorkspaceFolders(() => {
-      this.project = undefined;
-      this.environmentKey = undefined;
-      this.watcher?.dispose();
-      this.updateStatus();
-      void this.enqueue(async () => { await this.refreshProjects(); await this.open(); });
+      void this.enqueue(async () => { await this.select(undefined); await this.refreshProjects(); await this.open(); });
     }));
     const projectsWatcher = vscode.workspace.createFileSystemWatcher('**/project.yml');
     const refresh = () => {
@@ -455,7 +394,7 @@ class WritingWorkspace {
       await this.refreshProjects();
       await this.live?.resumePendingJoin();
       await this.open();
-      if (this.projects.length && !this.context.workspaceState.get('writingSidebarShown')) {
+      if (this.project && !this.context.workspaceState.get('writingSidebarShown')) {
         await vscode.commands.executeCommand('workbench.view.extension.gatex');
         await this.context.workspaceState.update('writingSidebarShown', true);
       }
@@ -464,9 +403,7 @@ class WritingWorkspace {
 
   dispose() {
     this.disposed = true;
-    clearTimeout(this.previewTimer);
     clearTimeout(this.projectsTimer);
-    this.watcher?.dispose();
     this.sidebar?.dispose();
   }
 }

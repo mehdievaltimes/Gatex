@@ -126,7 +126,8 @@ class LiveController {
     };
     this.status.text = texts[info.state] || texts.off;
     this.status.tooltip = info.peers?.length ? `Co-authors here: ${info.peers.join(', ')}` : 'Gatex live editing';
-    if (vscode.workspace.workspaceFolders?.length) this.status.show(); else this.status.hide();
+    // Show the item only while live; the Gatex panel starts and joins sessions.
+    if (this.session) this.status.show(); else this.status.hide();
     this.host.changed();
   }
 
@@ -136,7 +137,7 @@ class LiveController {
         ...(this.session.invite ? [{ label: '$(copy) Copy invite', id: 'copy' }] : []),
         { label: '$(debug-stop) Stop live editing', id: 'stop' },
       ]
-      : [{ label: '$(broadcast) Start live editing (host)', id: 'host' }, { label: '$(plug) Join with an invite', id: 'join' }];
+      : [{ label: '$(broadcast) Write together (host)', id: 'host' }, { label: '$(plug) Join with an invite', id: 'join' }];
     const choice = await vscode.window.showQuickPick(items, { title: 'Gatex live editing' });
     if (choice?.id === 'copy') await this.copyInvite();
     else if (choice?.id === 'stop') await this.stop(true);

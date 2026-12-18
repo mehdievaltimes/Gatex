@@ -1,31 +1,31 @@
 # Gatex
 
-A focused LaTeX writing environment for VS Code. Edit ordinary `.tex` and `.bib` files, keep the compiled PDF beside the source, and use VS Code's Git tools for review and history.
+A focused LaTeX writing environment for VS Code. Edit ordinary `.tex` and `.bib` files and keep the compiled PDF beside the source.
 
 Gatex keeps documents local. It provides no online editor, build service, or server; optional live editing connects co-authors' computers directly. The starter files use the standard `article` class and can be adapted to a publisher's class and submission requirements.
 
 ## Get started
 
-Install VS Code 1.96+ and [Tectonic](https://tectonic-typesetting.github.io/) (about 20 MB; it downloads only the TeX packages a document uses) with Python 3.9+ on `PATH`. Install the Gatex VSIX from `dist/gatex-0.1.3.vsix` through **Extensions → … → Install from VSIX…**. Gatex depends on LaTeX Workshop, which provides source editing, compilation, PDF viewing, and SyncTeX navigation.
+Install VS Code 1.96+ and [Tectonic](https://tectonic-typesetting.github.io/) (about 20 MB; it downloads only the TeX packages a document uses) Python 3.9+ is needed only to create projects from templates. Install the Gatex VSIX from `dist/gatex-0.1.3.vsix` through **Extensions → … → Install from VSIX…**. Gatex builds with Tectonic itself and uses LaTeX Workshop to show the PDF and jump between PDF and source.
 
 1. Open a trusted folder in VS Code and click the Gatex document icon.
-2. Click **New project**, choose **Research paper** or **Notes**, name the project, and choose where to save it.
-3. Click **Start writing** and click **Show PDF** to open the source and preview side by side.
+2. Click **New paper**, choose **Research paper** or **Notes**, name the project, and choose where to save it. Or open any folder that has a `.tex` file starting with `\documentclass`.
+3. Open the folder. The source and the PDF open side by side.
 
 Tectonic downloads packages the first time a document needs them and caches them, so later builds can run offline.
 
 ## Edit and build
 
-Automatic preview is on. Auto Save writes after an 800 ms pause; LaTeX Workshop then rebuilds when source dependencies change, and Gatex refreshes the PDF after a successful build. Build time depends on the document. Click **Build PDF** for a manual build, or **Show PDF** to restore the side-by-side layout. Double-click PDF text to jump to its source.
+Gatex saves after a short pause and rebuilds the PDF whenever a source, bibliography or figure changes. When the text has an error, Gatex waits until you have stopped typing for 3 seconds before underlining it, so half-typed commands are not flagged. Click **Build PDF** to build now and reopen a closed PDF. Double-click PDF text to jump to its source.
 
-The **Writing Files** view focuses on source, bibliography, and figures. It includes controls to add files and folders or import figures. **Review changes** opens VS Code Source Control. Advanced controls expose setup files, project settings, and build output.
+Gatex finds the document to build from `project.yml` when there is one; otherwise from a `% !TeX root = …` comment, the open file's own `\documentclass`, or the one document beside a section file. The PDF and logs go to `build/` next to it.
 
 ## Write together
 
 Co-authors can edit one project at the same time, with no server and no account. Every author keeps a complete copy.
 
-1. One author opens the project and clicks **Start** under **Live editing** in the Gatex sidebar. Gatex copies an invite to the clipboard. Send it privately, for example in a chat.
-2. Each co-author clicks **Join**, pastes the invite and, the first time, chooses an empty folder. Gatex copies the project from the host into it. Later sessions reuse that folder.
+1. One author opens the project and clicks **Write together** in the Gatex sidebar. Gatex copies an invite to the clipboard. Send it privately, for example in a chat.
+2. Each co-author opens an empty folder, clicks **Join a co-author**, pastes the invite and, the first time, chooses an empty folder. Gatex copies the project from the host into it. Later sessions reuse that folder.
 
 Edits, new and deleted files, and figures reach every copy within a moment, and co-authors' cursors show with their names. Each author builds their own PDF. Anyone can host the next session. Edits made while apart, including in other editors, merge when the authors connect again.
 
