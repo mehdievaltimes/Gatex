@@ -79,6 +79,20 @@ Click **Review changes** in Gatex to open VS Code's Source Control panel. It sho
 
 Normal builds are ignored. If a PDF or auxiliary file was already committed, `.gitignore` will not stop tracking it; use `git rm --cached` on that specific file if you intend to retain the local file but remove it from future repository snapshots. Avoid broad removal commands.
 
+## Live editing cannot connect
+
+The co-author's Gatex keeps retrying and shows **Cannot reach** while it cannot connect. Check, in order:
+
+- The host still has live editing on, and the co-author pasted the latest invite. Stopping and starting again creates a new invite.
+- On macOS the first time, the host allowed incoming connections when the system firewall asked about **Code Helper**. If it was denied, allow it in **System Settings → Network → Firewall → Options**. On Windows, allow VS Code through the firewall for private networks.
+- The two computers can reach each other. Authors on the same network always can. Across networks, the host's router must forward the port: the sidebar says **Only your local network can reach you** when it did not. Let an author whose network allows it host instead, forward `gatex.live.port` (default 47100, TCP) on the host's router by hand, or connect both computers through a VPN you already share.
+
+Gatex runs no relay or server of its own, so there is no fallback when the two computers cannot reach each other. Work continues on each copy and merges once a session connects.
+
+## Live editing refuses a folder
+
+The first join must go into an empty folder, because two copies merge only when they share live editing history. A copy received by email or another tool would duplicate text. Choose a new empty folder; Gatex copies the project from the host. If a folder holds a different live project, Gatex says so; join that invite into an empty folder too.
+
 ## Paths, names, and configuration
 
 Quote paths containing spaces in your shell. Generated projects support spaces and non-ASCII paths; subprocess commands use argument arrays. Project names must be valid portable folder names, and creation rejects an existing destination. Keep the project configuration, hidden folders, source, and copied `scripts/` together when moving the project.

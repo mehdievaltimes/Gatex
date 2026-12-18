@@ -22,6 +22,12 @@ Auto Save saves source after an 800 ms pause. LaTeX Workshop rebuilds when saved
 
 The Writing Files view focuses on `.tex`, `.bib`, and figure files. Use its toolbar to create files or folders and import assets. Advanced controls reveal setup files, project settings, and build output.
 
+## Write together
+
+Under **Live editing** in the sidebar, click **Start** to host the open project from your computer. Gatex copies an invite; send it privately to your co-authors. They click **Join**, paste it and, the first time, choose an empty folder. Edits, files, figures and cursors then travel between the copies, encrypted, with no server in between. Every author keeps a full copy, builds their own PDF, and can host the next session; edits made while apart merge on reconnect. The status bar shows the live state, and the **Gatex: Start Live Editing**, **Join Live Editing** and **Stop Live Editing** commands do the same as the buttons.
+
+Co-authors on your network connect directly; for others, Gatex asks your router to forward a port (UPnP), which most campus and office networks refuse. Settings: `gatex.live.name` (your displayed name, default your Git user name), `gatex.live.port` (default 47100) and `gatex.live.forwardPort`.
+
 ## Build and configuration
 
 Generated projects include `scripts/lwf.py`, so they remain buildable after the framework checkout is removed. In the project terminal, run:

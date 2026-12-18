@@ -2,7 +2,7 @@
 
 A focused LaTeX writing environment for VS Code. Edit ordinary `.tex` and `.bib` files, keep the compiled PDF beside the source, and use VS Code's Git tools for review and history.
 
-Gatex keeps documents local. It provides no online editor or build service. The starter files use the standard `article` class and can be adapted to a publisher's class and submission requirements.
+Gatex keeps documents local. It provides no online editor, build service, or server; optional live editing connects co-authors' computers directly. The starter files use the standard `article` class and can be adapted to a publisher's class and submission requirements.
 
 ## Get started
 
@@ -16,9 +16,22 @@ Tectonic downloads packages the first time a document needs them and caches them
 
 ## Edit and build
 
-Live editing is enabled. Auto Save writes after an 800 ms pause; LaTeX Workshop then rebuilds when source dependencies change, and Gatex refreshes the PDF after a successful build. Build time depends on the document. Click **Build PDF** for a manual build, or **Show PDF** to restore the side-by-side layout. Double-click PDF text to jump to its source.
+Automatic preview is on. Auto Save writes after an 800 ms pause; LaTeX Workshop then rebuilds when source dependencies change, and Gatex refreshes the PDF after a successful build. Build time depends on the document. Click **Build PDF** for a manual build, or **Show PDF** to restore the side-by-side layout. Double-click PDF text to jump to its source.
 
 The **Writing Files** view focuses on source, bibliography, and figures. It includes controls to add files and folders or import figures. **Review changes** opens VS Code Source Control. Advanced controls expose setup files, project settings, and build output.
+
+## Write together
+
+Co-authors can edit one project at the same time, with no server and no account. Every author keeps a complete copy.
+
+1. One author opens the project and clicks **Start** under **Live editing** in the Gatex sidebar. Gatex copies an invite to the clipboard. Send it privately, for example in a chat.
+2. Each co-author clicks **Join**, pastes the invite and, the first time, chooses an empty folder. Gatex copies the project from the host into it. Later sessions reuse that folder.
+
+Edits, new and deleted files, and figures reach every copy within a moment, and co-authors' cursors show with their names. Each author builds their own PDF. Anyone can host the next session. Edits made while apart, including in other editors, merge when the authors connect again.
+
+The host's computer accepts connections only while live editing is on. The invite holds the host's addresses and a one-time secret; the connection is encrypted with keys derived from that secret. Anyone with the invite can edit until the host clicks **Stop**. Co-authors on the same network connect directly. For co-authors elsewhere, Gatex asks the host's router to forward a port (UPnP). Many home routers allow this; most campus and office networks do not. See [troubleshooting](docs/troubleshooting.md#live-editing-cannot-connect) when a co-author cannot connect.
+
+VS Code's undo can revert a co-author's recent change in the same file. A renamed file travels as a deleted file plus a new one. When two authors replace the same figure at once, one version wins. The shared history lives in `.gatex/`, which Git ignores.
 
 ## Starter templates
 
@@ -58,7 +71,8 @@ my-project/
 ├── sections/            # editable document sections
 ├── figures/
 ├── scripts/lwf.py       # standalone build helper
-└── project.yml          # project name, type, language, and source
+├── project.yml          # project name, type, language, and source
+└── .gatex/              # live editing history, once used; ignored by Git
 ```
 
 Sources and Git history remain in the project folder. Generated output is ignored by Git. The folder is ordinary LaTeX: `tectonic paper.tex` builds it without Gatex.

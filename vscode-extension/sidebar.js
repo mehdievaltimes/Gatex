@@ -11,7 +11,7 @@ const WRITING_EXTENSIONS = new Set(['.tex', '.bib', '.sty', '.cls', '.bst']);
 const ACTIONS = new Set([
   'newProject', 'openWorkspace', 'build', 'showPdf', 'openSourceControl',
   'togglePreview', 'openFolder', 'showOutput', 'openSettings', 'toggleFiles', 'showProblems',
-  'checkEnvironment',
+  'checkEnvironment', 'liveHost', 'liveJoin', 'liveCopyInvite', 'liveStop',
 ]);
 
 class WritingFiles {
@@ -132,7 +132,7 @@ class WritingSidebar {
 
   sendState() {
     if (!this.view || this.disposed) return;
-    const { project, projects, paused, building, message, showAllFiles, errors, environment } = this.state;
+    const { project, projects, paused, building, message, showAllFiles, errors, environment, live } = this.state;
     const selectedConfig = project && vscode.Uri.joinPath(project.root, 'project.yml');
     void this.view.webview.postMessage({
       type: 'state', revision: this.revision,
@@ -145,6 +145,13 @@ class WritingSidebar {
       environment: {
         status: ['ready', 'missing'].includes(environment?.status) ? environment.status : 'checking',
         message: typeof environment?.message === 'string' ? environment.message : '',
+      },
+      live: {
+        state: ['hosting', 'connecting', 'connected', 'reconnecting', 'unreachable'].includes(live?.state) ? live.state : 'off',
+        role: live?.role === 'host' ? 'host' : 'guest',
+        detail: typeof live?.detail === 'string' ? live.detail.slice(0, 80) : '',
+        peers: Array.isArray(live?.peers) ? live.peers.slice(0, 20).map(name => String(name).slice(0, 40)) : [],
+        reachableOutside: Boolean(live?.reachableOutside),
       },
     });
   }
@@ -212,6 +219,8 @@ summary { color: var(--vscode-descriptionForeground); cursor: pointer; width: fi
 .setup { margin: 0 0 13px; padding: 12px; border: 1px solid var(--vscode-widget-border, var(--vscode-sideBarSectionHeader-border, transparent)); border-radius: 4px; }
 .setup h2 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
 .setup p { overflow-wrap: anywhere; }
+.live { margin-top: 14px; }
+.live p { margin-bottom: 8px; overflow-wrap: anywhere; }
 @media (max-width: 230px) { .pair { grid-template-columns: 1fr; } body { padding: 12px; } }
 </style>
 </head>
@@ -243,6 +252,18 @@ summary { color: var(--vscode-descriptionForeground); cursor: pointer; width: fi
     <button class="secondary" data-action="openSourceControl">Review changes</button>
     <p id="writingTip" class="tip" hidden>Auto Save after 800 ms; successful builds refresh the PDF. Double-click PDF text to jump to its source.</p>
   </div>
+  <section id="live" class="live" aria-labelledby="liveTitle">
+    <p id="liveTitle" class="eyebrow">Live editing</p>
+    <p id="liveStatus" class="muted" role="status" aria-live="polite"></p>
+    <div id="liveOff" class="pair">
+      <button id="liveHost" class="secondary" data-action="liveHost">Start</button>
+      <button class="secondary" data-action="liveJoin">Join</button>
+    </div>
+    <div id="liveOn" class="pair" hidden>
+      <button id="liveCopy" class="secondary" data-action="liveCopyInvite">Copy invite</button>
+      <button class="secondary" data-action="liveStop">Stop</button>
+    </div>
+  </section>
   <div id="separator" class="divider" hidden></div>
   <div class="actions">
     <button id="newProject" data-action="newProject">New project</button>
@@ -305,6 +326,21 @@ summary { color: var(--vscode-descriptionForeground); cursor: pointer; width: fi
     el('status').textContent = active ? state.message || (state.building ? 'Building PDF…' : state.paused ? 'Automatic preview is paused.' : '') : '';
     el('errors').hidden = !active || !state.errors;
     el('errors').textContent = 'Show errors (' + state.errors + ')';
+    const live = state.live || { state: 'off', peers: [] };
+    const on = live.state !== 'off';
+    const others = live.peers.length ? ' With ' + live.peers.join(', ') + '.' : '';
+    el('liveStatus').textContent = {
+      off: active ? 'Write together in real time. You host from this computer; no server is involved.' : 'Join a co-author with the invite they sent you.',
+      hosting: 'You are hosting.' + (others || ' Send the invite to your co-authors.') + (live.reachableOutside ? '' : ' Only your local network can reach you.'),
+      connecting: 'Connecting to ' + (live.detail || 'the host') + '…',
+      connected: 'Connected to ' + (live.detail || 'the host') + '.' + others,
+      reconnecting: 'Connection lost. Reconnecting; your edits are kept.',
+      unreachable: 'Cannot reach ' + (live.detail || 'the host') + '. Retrying; your edits are kept.',
+    }[live.state] || '';
+    el('liveOff').hidden = on;
+    el('liveHost').hidden = !active;
+    el('liveOn').hidden = !on;
+    el('liveCopy').hidden = live.role !== 'host';
     const projects = Array.isArray(state.projects) ? state.projects : [];
     el('projectPicker').hidden = projects.length < 2 && (active || !projects.length);
     const nextKey = JSON.stringify(projects);

@@ -10,6 +10,10 @@ Click the Gatex document icon and **Show PDF** to open source and preview side b
 
 Gatex checks for Tectonic on `PATH` before its initial and manual build actions. An existing PDF can still be opened when tools are unavailable.
 
+## Write together
+
+To edit with co-authors in real time, click **Start** under **Live editing** in the Gatex sidebar and send them the invite Gatex copies. They click **Join**, paste it and choose an empty folder the first time. Every author keeps a full copy and builds their own PDF; edits made while apart merge when you connect again. Live editing keeps its history in `.gatex/`, which Git ignores.
+
 ## Build
 
 Run this command in the project folder:

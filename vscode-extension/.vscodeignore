@@ -6,3 +6,5 @@ package-lock.json
 .vscodeignore
 *.vsix
 **/.DS_Store
+# Live editing ships as the bundle in out/.
+live/**

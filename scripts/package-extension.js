@@ -22,6 +22,11 @@ if (Number(process.versions.node.split('.')[0]) < 22) {
 if (!fs.existsSync(vsce)) {
   fail('Install the packaging dependency first: npm ci --prefix vscode-extension');
 }
+// Bundle live editing and its libraries; the package ships no node_modules.
+const build = spawnSync(process.execPath, [path.join(__dirname, 'build-live.js')], { stdio: 'inherit', shell: false });
+if (build.status !== 0) {
+  fail('The live editing bundle could not be built.');
+}
 if (!fs.existsSync(path.resolve(extensionDirectory, manifest.main))) {
   fail('The extension runtime is missing. Package a complete framework checkout.');
 }

@@ -9,7 +9,7 @@
     "vscode": "^1.96.0"
   },
   "categories": ["Other"],
-  "keywords": ["latex", "pdf", "writing", "synctex", "git"],
+  "keywords": ["latex", "pdf", "writing", "synctex", "git", "collaboration", "real-time"],
   "main": "./extension.js",
   "extensionKind": ["workspace"],
   "extensionDependencies": ["James-Yu.latex-workshop"],
@@ -101,12 +101,24 @@
         "title": "Open Source Control",
         "category": "Gatex",
         "icon": "$(source-control)"
-      }
+      },
+      {
+        "command": "gatex.live.host", "title": "Start Live Editing (Host)", "category": "Gatex",
+        "icon": "$(broadcast)", "enablement": "gatex.hasProject && isWorkspaceTrusted"
+      },
+      {
+        "command": "gatex.live.join", "title": "Join Live Editing", "category": "Gatex",
+        "icon": "$(plug)", "enablement": "isWorkspaceTrusted"
+      },
+      { "command": "gatex.live.copyInvite", "title": "Copy Live Editing Invite", "category": "Gatex", "icon": "$(copy)" },
+      { "command": "gatex.live.stop", "title": "Stop Live Editing", "category": "Gatex", "icon": "$(debug-stop)" },
+      { "command": "gatex.live.menu", "title": "Live Editing…", "category": "Gatex" }
     ],
     "menus": {
       "commandPalette": [
         { "command": "gatex.openFile", "when": "false" },
-        { "command": "gatex.revealFile", "when": "false" }
+        { "command": "gatex.revealFile", "when": "false" },
+        { "command": "gatex.live.menu", "when": "false" }
       ],
       "view/title": [
         { "command": "gatex.newFile", "when": "view == gatex.files", "group": "navigation@1" },
@@ -146,14 +158,44 @@
           "default": true,
           "scope": "resource",
           "description": "Reopen a closed PDF preview while the Gatex writing workspace is active. Use Gatex: Toggle Persistent PDF Preview to pause this behavior."
+        },
+        "gatex.live.name": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "description": "Your name as co-authors see it during live editing. Empty uses your Git user name."
+        },
+        "gatex.live.port": {
+          "type": "integer",
+          "default": 47100,
+          "minimum": 0,
+          "maximum": 65535,
+          "scope": "application",
+          "description": "Port this computer listens on while hosting live editing. 0 picks a free port. If the port is busy, a free one is used."
+        },
+        "gatex.live.forwardPort": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "While hosting, ask your router (UPnP) to forward a public port, so that co-authors on other networks can connect."
         }
       }
     }
   },
   "scripts": {
+    "build": "node ../scripts/build-live.js",
+    "test": "node --test test/",
     "package": "node ../scripts/package-extension.js"
   },
+  "dependencies": {
+    "@achingbrain/nat-port-mapper": "4.0.5",
+    "lib0": "0.2.121",
+    "ws": "8.23.3",
+    "y-protocols": "1.0.7",
+    "yjs": "13.6.33"
+  },
   "devDependencies": {
-    "@vscode/vsce": "4.0.0"
+    "@vscode/vsce": "4.0.0",
+    "esbuild": "0.28.2"
   }
 }

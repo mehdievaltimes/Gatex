@@ -8,6 +8,12 @@ const { WritingSidebar } = require('./sidebar');
 const { newItem, importFiles, openFile } = require('./file-actions');
 const { inspectEnvironment } = require('./environment');
 
+// Live editing is bundled from live/ with its dependencies by `npm run build`.
+function loadLive() {
+  try { return require('./out/live').LiveController; }
+  catch (error) { return error; }
+}
+
 const VIEWER = 'latex-workshop-pdf-hook';
 const EXCLUDES = '**/{.git,node_modules,build,templates,.venv}/**';
 const same = (a, b) => a?.toString() === b?.toString();
@@ -49,7 +55,21 @@ class WritingWorkspace {
       checkEnvironment: action(async () => {
         if (await this.checkEnvironment(true)) await this.present(this.project, true);
       }),
+      liveHost: () => vscode.commands.executeCommand('gatex.live.host'),
+      liveJoin: () => vscode.commands.executeCommand('gatex.live.join'),
+      liveCopyInvite: () => vscode.commands.executeCommand('gatex.live.copyInvite'),
+      liveStop: () => vscode.commands.executeCommand('gatex.live.stop'),
     });
+    const LiveController = loadLive();
+    if (LiveController instanceof Error) {
+      this.output.appendLine(`Live editing is unavailable: ${LiveController.message}. Run npm run build in vscode-extension.`);
+    } else this.live = new LiveController(context, {
+      getProject: () => this.project,
+      projectRoots: () => this.projects.map(item => item.root),
+      output: this.output,
+      changed: () => this.updateStatus(),
+    });
+    if (this.live) context.subscriptions.push(this.live);
   }
 
   config() {
@@ -83,6 +103,7 @@ class WritingWorkspace {
       message: this.project ? this.message : '', showAllFiles: this.showAllFiles,
       errors: this.errorCount(),
       environment: this.environment,
+      live: this.live?.info(),
     });
   }
 
@@ -432,6 +453,7 @@ class WritingWorkspace {
     this.updateStatus();
     void this.enqueue(async () => {
       await this.refreshProjects();
+      await this.live?.resumePendingJoin();
       await this.open();
       if (this.projects.length && !this.context.workspaceState.get('writingSidebarShown')) {
         await vscode.commands.executeCommand('workbench.view.extension.gatex');
@@ -449,9 +471,16 @@ class WritingWorkspace {
   }
 }
 
+let workspace;
+
 function activate(context) {
-  const workspace = new WritingWorkspace(context);
+  workspace = new WritingWorkspace(context);
   workspace.start();
 }
 
-module.exports = { activate };
+// Saves the live editing history before the window closes.
+function deactivate() {
+  return workspace?.live?.stop(false);
+}
+
+module.exports = { activate, deactivate };
