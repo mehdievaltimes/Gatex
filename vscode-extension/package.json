@@ -2,7 +2,7 @@
   "name": "gatex",
   "displayName": "Gatex",
   "description": "Keep LaTeX source and its live PDF together, with SyncTeX navigation and VS Code's Git interface.",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "publisher": "gatex-local",
   "license": "MIT",
   "engines": {
@@ -31,7 +31,7 @@
     },
     "virtualWorkspaces": {
       "supported": false,
-      "description": "Gatex requires a local or remote filesystem and local build processes."
+      "description": "Gatex requires a local filesystem and local build processes."
     }
   },
   "contributes": {
@@ -48,10 +48,6 @@
       { "view": "gatex.home", "contents": "Trust this folder to start writing with Gatex.\n[Manage Workspace Trust](command:workbench.trust.manage)", "when": "!isWorkspaceTrusted" }
     ],
     "commands": [
-      {
-        "command": "gatex.startContainer", "title": "Start Writing in Container", "category": "Gatex",
-        "enablement": "gatex.hasProject && isWorkspaceTrusted"
-      },
       {
         "command": "gatex.showHome", "title": "Show Writing Controls", "category": "Gatex", "icon": "$(book)"
       },

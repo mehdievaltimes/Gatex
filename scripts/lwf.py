@@ -12,9 +12,9 @@ import sys
 from pathlib import Path
 
 FRAMEWORK = Path(__file__).resolve().parent.parent
-ENGINES = {"lualatex": "-pdflua", "xelatex": "-pdfxe", "pdflatex": "-pdf"}
-DEFAULT_ENGINE = "pdflatex"
-CONFIG_KEYS = {"name", "type", "language", "engine", "source"}
+CONFIG_KEYS = {"name", "type", "language", "source"}
+# Older projects recorded an engine. Tectonic is the only engine now, so the key is ignored.
+LEGACY_KEYS = {"engine"}
 
 
 class ProjectError(Exception):
@@ -67,7 +67,7 @@ def containing_repository(directory: Path) -> str | None:
 
 def initialize_git(root: Path) -> None:
     if not shutil.which("git"):
-        raise ProjectError("Git is missing from PATH. Use the Dev Container or install Git; creation can also use --no-git.")
+        raise ProjectError("Git is missing from PATH. Install Git, or create the project with --no-git.")
     existing = containing_repository(root)
     if existing:
         if Path(existing).resolve() == root and (root / ".git").exists():
@@ -81,30 +81,7 @@ def initialize_git(root: Path) -> None:
 
 
 def init_git_command(args: argparse.Namespace) -> int:
-    root = Path(args.directory).expanduser().resolve()
-    if args.no_init and not args.trust_workspace:
-        raise ProjectError("--no-init is only used with --trust-workspace for container setup.")
-    if args.trust_workspace and not Path("/.dockerenv").exists():
-        raise ProjectError("--trust-workspace is only intended for Docker container setup.")
-    if args.no_init:
-        if not shutil.which("git"):
-            raise ProjectError("Git is missing from the container.")
-        existing = containing_repository(root)
-        if not existing:
-            print("Git initialization was disabled; no existing repository to configure.")
-            return 0
-        root = Path(existing).resolve()
-    else:
-        initialize_git(root)
-    if args.trust_workspace:
-        # Docker bind mounts may retain the host UID. Trust only this workspace
-        # in the container user's config; never trust all repositories via '*'.
-        trusted = git_command(["config", "--global", "--get-all", "safe.directory"], root)
-        if str(root) not in trusted.stdout.splitlines():
-            result = git_command(["config", "--global", "--add", "safe.directory", str(root)], root)
-            if result.returncode:
-                raise ProjectError(f"Could not enable Git for this mounted workspace: {result.stderr.strip()}")
-        print(f"Git trusts the mounted workspace in this container: {root}")
+    initialize_git(Path(args.directory).expanduser().resolve())
     return 0
 
 
@@ -124,7 +101,12 @@ def create(args: argparse.Namespace) -> int:
     locales = sorted(p.stem for p in (templates / "locales").glob("*.json"))
     kind = args.kind or input("Project type (paper/notes) [paper]: ").strip() or "paper"
     name = args.name if args.name is not None else input("Project name: ").strip()
-    language = args.language or input(f"Language ({'/'.join(locales)}) [en]: ").strip() or "en"
+    if args.language:
+        language = args.language
+    elif len(locales) > 1:
+        language = input(f"Language ({'/'.join(locales)}) [en]: ").strip() or "en"
+    else:
+        language = locales[0] if locales else "en"
     if kind not in {"paper", "notes"}:
         raise ProjectError("Choose paper or notes.")
     if not valid_name(name):
@@ -139,7 +121,7 @@ def create(args: argparse.Namespace) -> int:
     target = target.resolve()
     if args.git:
         if not shutil.which("git"):
-            raise ProjectError("Git is missing from PATH. Use the Dev Container, install Git, or explicitly choose --no-git.")
+            raise ProjectError("Git is missing from PATH. Install Git, or explicitly choose --no-git.")
         existing = containing_repository(target.parent)
         if existing:
             raise ProjectError(f"Destination is inside repository {existing}. Use a sibling --output path or --no-git. Nothing created.")
@@ -153,18 +135,11 @@ def create(args: argparse.Namespace) -> int:
             if item.is_file():
                 files[item.relative_to(subtree)] = render(item.read_text(encoding="utf-8"), values)
     for required in (source, "README.md", ".gitignore", "references.bib",
-                     ".devcontainer/devcontainer.json", ".devcontainer/Dockerfile",
                      ".vscode/settings.json", ".vscode/extensions.json", ".vscode/tasks.json"):
         if Path(required) not in files:
             raise ProjectError(f"Framework template asset missing: {required}. Nothing created.")
-    if not args.git:
-        # Preserve the user's choice when this folder is opened in a container.
-        container_path = Path(".devcontainer/devcontainer.json")
-        container = json.loads(files[container_path])
-        container["postCreateCommand"].append("--no-init")
-        files[container_path] = json.dumps(container, indent=2) + "\n"
-    settings = {"name": name, "type": kind, "language": language, "engine": args.engine, "source": source}
-    files[Path("project.yml")] = "# Flat YAML scalars; engine and source control the build.\n" + "".join(
+    settings = {"name": name, "type": kind, "language": language, "source": source}
+    files[Path("project.yml")] = "# Flat YAML scalars; source names the root document.\n" + "".join(
         f"{key}: {json.dumps(value, ensure_ascii=False)}\n" for key, value in settings.items())
     files[Path("scripts/lwf.py")] = Path(__file__).read_text(encoding="utf-8")
     files[Path("LICENSE")] = (FRAMEWORK / "LICENSE").read_text(encoding="utf-8")
@@ -179,7 +154,7 @@ def create(args: argparse.Namespace) -> int:
         shutil.rmtree(target)
         raise
     print(f"Created {language} {kind}: {target}")
-    print(f"Open that folder in VS Code → Dev Containers: Reopen in Container → open {source}.")
+    print(f"Open that folder in VS Code, then open {source}. Building needs Tectonic on PATH.")
     print("Run LaTeX Workshop: Build LaTeX project, then View LaTeX PDF file for the right-hand preview.")
     print("Terminal build (inside the project): python3 scripts/lwf.py build")
     return 0
@@ -188,7 +163,7 @@ def create(args: argparse.Namespace) -> int:
 def read_config(root: Path) -> dict[str, str]:
     path = root / "project.yml"
     if not path.is_file():
-        raise ProjectError(f"No project.yml in {root}. Pass a generated project directory (or examples/english).")
+        raise ProjectError(f"No project.yml in {root}. Pass a generated project directory.")
     settings: dict[str, str] = {}
     for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         line = raw.strip()
@@ -198,6 +173,8 @@ def read_config(root: Path) -> dict[str, str]:
         if not match:
             raise ProjectError(f"project.yml:{number}: expected key: value (flat scalars only).")
         key, value = match.groups()
+        if key in LEGACY_KEYS:
+            continue
         if key not in CONFIG_KEYS or key in settings:
             raise ProjectError(f"project.yml:{number}: unknown or duplicate key {key!r}.")
         if value.startswith('"'):
@@ -218,32 +195,24 @@ def read_config(root: Path) -> dict[str, str]:
 def build(args: argparse.Namespace) -> int:
     root = Path(args.directory).expanduser().resolve()
     settings = read_config(root)
-    engine = args.engine or settings.get("engine", DEFAULT_ENGINE)
-    if engine not in ENGINES:
-        raise ProjectError(f"Unsupported engine {engine!r}. Choose {', '.join(ENGINES)}.")
     filename = settings.get("source", "paper.tex")
     if not re.fullmatch(r"[\w][\w .-]*\.tex", filename, re.UNICODE):
         raise ProjectError("source must be a root-level .tex filename using letters, numbers, spaces, dots, underscores or hyphens.")
     source = root / filename
     if not source.is_file() or source.resolve().parent != root:
         raise ProjectError(f"Missing source or source outside project root: {source}")
-    required = ("latexmk", engine, "biber")
-    available = {name: shutil.which(name) for name in required}
-    missing = [name for name, executable in available.items() if not executable]
-    if missing:
-        print(f"Build cannot start. Missing tools on PATH: {', '.join(missing)}.\n"
-              "In VS Code select Dev Containers: Reopen in Container, or install these tools through your own TeX distribution.\n"
+    tectonic = shutil.which("tectonic")
+    if not tectonic:
+        print("Build cannot start. Missing tools on PATH: tectonic.\n"
+              "Install Tectonic (https://tectonic-typesetting.github.io/), then build again.\n"
               "No TeX process ran; no new build log was created.", file=sys.stderr)
         return 127
     outdir = root / "build"
     if outdir.is_symlink():
         raise ProjectError("build/ must be an ordinary project directory, not a symlink.")
     outdir.mkdir(exist_ok=True)
-    # Force one TeX pass so stale bind-mount timestamps cannot skip saved text.
-    # -gt preserves auxiliary files and only reruns bibliography tools if needed.
-    command = [available["latexmk"], "-norc", ENGINES[engine], "-gt", "-synctex=1",
-               "-interaction=nonstopmode", "-halt-on-error", "-file-line-error",
-               "-no-shell-escape", "-outdir=build", filename]
+    command = [tectonic, "--synctex", "--keep-logs", "--chatter", "minimal",
+               "--outdir", "build", filename]
     transcript = outdir / "lwf-build.log"
     log = outdir / f"{source.stem}.log"
     pdf = outdir / f"{source.stem}.pdf"
@@ -279,27 +248,20 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command")
     if (FRAMEWORK / "templates" / "locales").is_dir():
-        creator = sub.add_parser("create", help="create a standalone project with VS Code, container and Git defaults")
+        creator = sub.add_parser("create", help="create a standalone project with VS Code and Git defaults")
         creator.add_argument("kind", nargs="?", choices=("paper", "notes"))
         creator.add_argument("--name")
         creator.add_argument("--language")
-        creator.add_argument("--engine", choices=tuple(ENGINES), default=DEFAULT_ENGINE,
-                             help="default engine (pdflatex for fast English/Spanish previews)")
         creator.add_argument("--output", help="new destination (use a sibling of the framework checkout)")
         git = creator.add_mutually_exclusive_group()
         git.add_argument("--git", dest="git", action="store_true", help="initialize Git (default)")
         git.add_argument("--no-git", dest="git", action="store_false", help="skip Git initialization, e.g. inside an existing repository")
         creator.set_defaults(func=create, git=True)
-    builder = sub.add_parser("build", help="incrementally build with latexmk, Biber, and the configured TeX engine")
+    builder = sub.add_parser("build", help="build the project PDF with Tectonic")
     builder.add_argument("directory", nargs="?", default=".")
-    builder.add_argument("--engine", choices=tuple(ENGINES))
     builder.set_defaults(func=build)
     initializer = sub.add_parser("init-git", help="initialize Git only if this folder has no existing repository")
     initializer.add_argument("directory", nargs="?", default=".")
-    initializer.add_argument("--trust-workspace", action="store_true",
-                             help="Dev Container setup: trust this mounted folder in container Git")
-    initializer.add_argument("--no-init", action="store_true",
-                             help="container setup only: use existing history without initializing Git")
     initializer.set_defaults(func=init_git_command)
     args = parser.parse_args()
     if not args.command:

@@ -6,12 +6,12 @@ const vscode = require('vscode');
 
 const key = uri => uri?.toString() || '';
 const NEVER_SHOW = new Set(['.git', 'build', 'node_modules', '.venv', '__pycache__']);
-const SUPPORT_DIRECTORIES = new Set(['.devcontainer', '.vscode', 'scripts']);
+const SUPPORT_DIRECTORIES = new Set(['.vscode', 'scripts']);
 const WRITING_EXTENSIONS = new Set(['.tex', '.bib', '.sty', '.cls', '.bst']);
 const ACTIONS = new Set([
   'newProject', 'openWorkspace', 'build', 'showPdf', 'openSourceControl',
   'togglePreview', 'openFolder', 'showOutput', 'openSettings', 'toggleFiles', 'showProblems',
-  'startContainer', 'checkEnvironment',
+  'checkEnvironment',
 ]);
 
 class WritingFiles {
@@ -145,7 +145,6 @@ class WritingSidebar {
       environment: {
         status: ['ready', 'missing'].includes(environment?.status) ? environment.status : 'checking',
         message: typeof environment?.message === 'string' ? environment.message : '',
-        canStartContainer: Boolean(environment?.canStartContainer),
       },
     });
   }
@@ -233,7 +232,6 @@ summary { color: var(--vscode-descriptionForeground); cursor: pointer; width: fi
     <h2 id="setupTitle">Preparing your workspace</h2>
     <p id="setupMessage" class="muted" role="status" aria-live="polite"></p>
     <div class="actions">
-      <button id="startContainer" data-action="startContainer" hidden>Start writing in container</button>
       <button id="checkEnvironment" class="secondary" data-action="checkEnvironment" hidden>Check setup again</button>
     </div>
   </section>
@@ -243,7 +241,7 @@ summary { color: var(--vscode-descriptionForeground); cursor: pointer; width: fi
       <button class="secondary" data-action="showPdf">Show PDF</button>
     </div>
     <button class="secondary" data-action="openSourceControl">Review changes</button>
-    <p id="writingTip" class="tip" hidden>Edits compile automatically. Double-click text in the PDF to jump to its source.</p>
+    <p id="writingTip" class="tip" hidden>Auto Save after 800 ms; successful builds refresh the PDF. Double-click PDF text to jump to its source.</p>
   </div>
   <div id="separator" class="divider" hidden></div>
   <div class="actions">
@@ -296,9 +294,8 @@ summary { color: var(--vscode-descriptionForeground); cursor: pointer; width: fi
     el('setup').hidden = !active || ready;
     el('setupTitle').textContent = missing ? 'One step before writing' : 'Preparing your workspace';
     el('setupMessage').textContent = environment.message || (missing
-      ? 'Open the writing container to prepare PDF builds for this project.'
+      ? 'Install Tectonic to prepare PDF builds for this project.'
       : 'Checking that your workspace is ready to build PDFs…');
-    el('startContainer').hidden = !active || ready || !environment.canStartContainer;
     el('checkEnvironment').hidden = !active || !missing;
     el('writingTip').hidden = !active || !ready;
     el('build').disabled = state.building || !ready;

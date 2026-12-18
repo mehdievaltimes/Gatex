@@ -4,7 +4,6 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const vscode = require('vscode');
-const { openInContainer } = require('./environment');
 
 function nameError(value) {
   if (!value || value !== value.trim() || value === '.' || value === '..' || value.endsWith('.') ||
@@ -65,7 +64,7 @@ async function python() {
       if (error.code !== 'ENOENT') throw error;
     }
   }
-  throw new Error('Gatex needs Python 3.9 or newer to create projects. Open the writing container, or install Python, then try again.');
+  throw new Error('Gatex needs Python 3.9 or newer to create projects. Install Python, then try again.');
 }
 
 async function repository(parent) {
@@ -90,18 +89,6 @@ async function repository(parent) {
   }
 }
 
-async function insideWorkspace(directory) {
-  const candidate = await fs.realpath(directory);
-  for (const folder of vscode.workspace.workspaceFolders || []) {
-    const root = await fs.realpath(folder.uri.fsPath);
-    const relative = path.relative(root, candidate);
-    if (relative === '' || (!path.isAbsolute(relative) && relative !== '..' && !relative.startsWith(`..${path.sep}`))) {
-      return true;
-    }
-  }
-  return false;
-}
-
 async function pick(title, items) {
   const choice = await vscode.window.showQuickPick(items, { title, ignoreFocusOut: true });
   return choice?.value;
@@ -112,42 +99,29 @@ async function createProject(context, output) {
     if (!vscode.workspace.isTrusted) {
       throw new Error('Trust this folder in VS Code before creating a project. Gatex needs permission to create files and set up Git history.');
     }
-    const kind = await pick('New project · 1 of 4 · Choose a template', [
+    const kind = await pick('New project · 1 of 3 · Choose a template', [
       { label: 'Research paper', description: 'Abstract, sections, citations, and bibliography', value: 'paper' },
       { label: 'Notes', description: 'A compact document for research notes and references', value: 'notes' },
     ]);
     if (!kind) return;
-    const language = await pick('New project · 2 of 4 · Choose a language', [
-      { label: 'English', description: 'English headings and date conventions', value: 'en' },
-      { label: 'Español', description: 'Spanish headings and date conventions', value: 'es' },
-    ]);
-    if (!language) return;
     const name = await vscode.window.showInputBox({
-      title: 'New project · 3 of 4 · Name your project', prompt: 'Your project will be saved in a new folder with this name.',
+      title: 'New project · 2 of 3 · Name your project', prompt: 'Your project will be saved in a new folder with this name.',
       placeHolder: 'My research paper', ignoreFocusOut: true, validateInput: nameError,
     });
     if (name === undefined) return;
     if (nameError(name)) throw new Error(nameError(name));
 
-    const container = /container/iu.test(vscode.env.remoteName || '') || await exists('/.dockerenv');
-    if (container && !vscode.workspace.workspaceFolders?.length) {
-      throw new Error('Open your writing folder before creating a project. Gatex will save your work there so it stays safe when the container is replaced.');
-    }
     let destination;
     let noGit = false;
     while (!destination) {
       const selected = await vscode.window.showOpenDialog({
-        title: container ? 'New project · 4 of 4 · Choose a location in your writing folder' : 'New project · 4 of 4 · Choose where to save it',
+        title: 'New project · 3 of 3 · Choose where to save it',
         openLabel: 'Create here', canSelectFiles: false, canSelectFolders: true,
         canSelectMany: false, defaultUri: vscode.workspace.workspaceFolders?.[0]?.uri,
       });
       if (!selected?.length) return;
       const parent = selected[0];
       if (!(await fs.stat(parent.fsPath)).isDirectory()) throw new Error('Choose an existing folder to save your project in.');
-      if (container && !(await insideWorkspace(parent.fsPath))) {
-        await vscode.window.showWarningMessage('Choose a location inside your open writing folder. Files outside it may disappear when the container is replaced.');
-        continue;
-      }
       const candidate = vscode.Uri.joinPath(parent, name);
       if (await exists(candidate.fsPath)) {
         await vscode.window.showWarningMessage(`A folder named “${name}” already exists here. Choose another location.`);
@@ -175,10 +149,10 @@ async function createProject(context, output) {
     if (!(await exists(helper))) throw new Error('Gatex’s templates are missing. Reinstall the Gatex extension and try again.');
     const args = [
       ...interpreter.args, helper, 'create', kind, `--name=${name}`,
-      '--language', language, '--engine', 'pdflatex', '--output', destination.fsPath,
+      '--output', destination.fsPath,
       ...(noGit ? ['--no-git'] : []),
     ];
-    output.appendLine(`Creating ${language} ${kind} at ${destination.fsPath}`);
+    output.appendLine(`Creating ${kind} at ${destination.fsPath}`);
     const result = await vscode.window.withProgress({
       location: vscode.ProgressLocation.Notification, title: 'Creating your writing project…', cancellable: false,
     }, () => run(interpreter.command, args, { cwd: path.dirname(destination.fsPath), output }));
@@ -186,13 +160,11 @@ async function createProject(context, output) {
       const detail = result.stderr.trim().split(/\r?\n/u).pop() || `Creator exited with ${result.signal || result.code}.`;
       throw new Error(detail.replace(/^Error:\s*/u, ''));
     }
-    const start = vscode.env.remoteName ? 'Start writing' : 'Start writing in container';
     const choice = await vscode.window.showInformationMessage(
       `“${name}” is ready. Open it to start writing.`,
-      start, ...(!vscode.env.remoteName ? ['Open locally'] : []), 'Later',
+      'Start writing', 'Later',
     );
-    if (choice === 'Start writing in container') await openInContainer(destination);
-    else if (choice === 'Start writing' || choice === 'Open locally') await vscode.commands.executeCommand('vscode.openFolder', destination, false);
+    if (choice === 'Start writing') await vscode.commands.executeCommand('vscode.openFolder', destination, false);
     return destination;
   } catch (error) {
     output.appendLine(String(error.stack || error));

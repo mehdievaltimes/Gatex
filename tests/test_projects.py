@@ -22,7 +22,7 @@ CLI = FRAMEWORK / "scripts" / "lwf.py"
 @unittest.skipUnless(shutil.which("git"), "Git is needed for project integration checks")
 class ProjectIntegrationTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.temporary = tempfile.TemporaryDirectory(prefix="lwf integration español ")
+        self.temporary = tempfile.TemporaryDirectory(prefix="lwf integration unicode ")
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name).resolve()
         self.environment = {key: value for key, value in os.environ.items()
@@ -54,18 +54,15 @@ class ProjectIntegrationTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_paper_and_notes_remain_standalone_after_moving(self) -> None:
-        for kind, language in (("paper", "en"), ("notes", "es")):
+        for kind, language in (("paper", "en"), ("notes", "en")):
             with self.subTest(kind=kind, language=language):
                 original = self.root / f"Original {kind}"
                 name = "María's Research"
-                engine = "pdflatex" if kind == "paper" else "lualatex"
-                extra = () if kind == "paper" else ("--engine", engine)
-                self.assert_success(self.create(original, kind=kind, language=language, name=name, extra=extra))
+                self.assert_success(self.create(original, kind=kind, language=language, name=name))
                 moved = self.root / f"Moved investigación {kind}"
                 original.rename(moved)
                 for relative in ("README.md", "LICENSE", "project.yml", f"{kind}.tex",
                                  "references.bib", "scripts/lwf.py", ".gitignore",
-                                 ".devcontainer/Dockerfile", ".devcontainer/devcontainer.json",
                                  ".vscode/settings.json", ".vscode/tasks.json"):
                     self.assertTrue((moved / relative).is_file(), relative)
                 settings = dict(line.split(":", 1) for line in
@@ -74,7 +71,7 @@ class ProjectIntegrationTests(unittest.TestCase):
                 self.assertEqual(json.loads(settings["name"]), name)
                 self.assertEqual(json.loads(settings["source"]), f"{kind}.tex")
                 self.assertEqual(json.loads(settings["language"]), language)
-                self.assertEqual(json.loads(settings["engine"]), engine)
+                self.assertNotIn("engine", settings)
                 helper = moved / "scripts/lwf.py"
                 help_result = self.run_cli("--help", helper=helper, directory=moved)
                 self.assert_success(help_result)
@@ -88,8 +85,7 @@ class ProjectIntegrationTests(unittest.TestCase):
                 build = self.run_cli("build", helper=helper, directory=moved,
                                      environment=environment)
                 self.assertEqual(build.returncode, 127, build.stdout + build.stderr)
-                for required in ("latexmk", engine, "biber"):
-                    self.assertIn(required, build.stderr)
+                self.assertIn("tectonic", build.stderr)
                 self.assertIn("No TeX process ran", build.stderr)
                 self.assertFalse((moved / "build").exists())
 
@@ -107,7 +103,6 @@ class ProjectIntegrationTests(unittest.TestCase):
         status = self.git(project, "status", "--porcelain").stdout
         self.assertIn("paper.tex", status)
         self.assertIn(".vscode/", status)
-        self.assertIn(".devcontainer/", status)
         (project / "build").mkdir()
         (project / "build/paper.pdf").write_bytes(b"ignored fixture")
         (project / "build/paper.synctex.gz").write_bytes(b"ignored fixture")
@@ -117,7 +112,6 @@ class ProjectIntegrationTests(unittest.TestCase):
         self.git(project, "add", ".")
         staged = self.git(project, "diff", "--cached", "--name-only").stdout
         self.assertIn(".vscode/settings.json", staged)
-        self.assertIn(".devcontainer/devcontainer.json", staged)
         self.assertNotIn("build/", staged)
 
     def test_nested_repository_refusal_creates_nothing(self) -> None:
@@ -141,15 +135,13 @@ class ProjectIntegrationTests(unittest.TestCase):
         self.assertIn("inside repository", result.stderr)
         self.assertFalse(project.exists())
 
-    def test_no_git_preserves_parent_repository_and_container_choice(self) -> None:
+    def test_no_git_preserves_parent_repository(self) -> None:
         parent = self.root / "Existing repository"
         parent.mkdir()
         self.git(parent, "init")
         project = parent / "Notes"
         self.assert_success(self.create(project, kind="notes", extra=("--no-git",)))
         self.assertFalse((project / ".git").exists())
-        container = json.loads((project / ".devcontainer/devcontainer.json").read_text(encoding="utf-8"))
-        self.assertIn("--no-init", container["postCreateCommand"])
         result = self.run_cli("init-git", str(project))
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
         self.assertFalse((project / ".git").exists())

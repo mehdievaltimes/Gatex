@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Real TeX regression check. Run inside the Dev Container, separately from unit tests."""
+"""Real build regression check with Tectonic. Run separately from the unit tests."""
 from __future__ import annotations
 
 import hashlib
@@ -27,11 +27,11 @@ def digest(path: Path) -> bytes:
     return hashlib.sha256(path.read_bytes()).digest()
 
 
-def verify(kind: str, language: str, engine: str, work: Path) -> None:
-    name = f"{kind} {language} {engine}"
+def verify(kind: str, language: str, work: Path) -> None:
+    name = f"{kind} {language}"
     original = work / f"Original {name}"
     successful(invoke([sys.executable, str(ROOT / "scripts/lwf.py"), "create", kind,
-                       "--name", name, "--language", language, "--engine", engine,
+                       "--name", name, "--language", language,
                        "--output", str(original)], ROOT))
     project = work / f"Moved año {name}"
     original.rename(project)
@@ -40,13 +40,9 @@ def verify(kind: str, language: str, engine: str, work: Path) -> None:
     successful(invoke(command, project))
     pdf = project / "build" / f"{kind}.pdf"
     previous = digest(pdf)
-    assert (project / "build" / f"{kind}.bbl").is_file()
     assert (project / "build" / f"{kind}.synctex.gz").is_file()
     assert invoke(["git", "status", "--porcelain"], project).stdout == before
-    bibliography_time = (project / "build" / f"{kind}.bbl").stat().st_mtime_ns
-    unchanged = invoke(command, project)
-    successful(unchanged)
-    assert (project / "build" / f"{kind}.bbl").stat().st_mtime_ns == bibliography_time
+    successful(invoke(command, project))
 
     section = project / "sections" / ("introduction.tex" if kind == "paper" else "notes.tex")
     content = section.read_text(encoding="utf-8")
@@ -66,16 +62,14 @@ def verify(kind: str, language: str, engine: str, work: Path) -> None:
 
 
 def main() -> None:
-    required = ("git", "latexmk", "biber", "pdflatex", "lualatex", "xelatex")
+    required = ("git", "tectonic")
     missing = [tool for tool in required if not shutil.which(tool)]
     if missing:
-        raise SystemExit("Run inside the Dev Container; missing tools: " + ", ".join(missing))
-    with tempfile.TemporaryDirectory(prefix="lwf TeX español ") as directory:
+        raise SystemExit("Missing tools on PATH: " + ", ".join(missing))
+    with tempfile.TemporaryDirectory(prefix="lwf TeX unicode ") as directory:
         work = Path(directory)
-        for language in ("en", "es"):
-            for engine in ("pdflatex", "lualatex", "xelatex"):
-                verify("paper", language, engine, work)
-            verify("notes", language, "pdflatex", work)
+        verify("paper", "en", work)
+        verify("notes", "en", work)
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@ const { parseProject } = require('./project');
 const { createProject } = require('./create-project');
 const { WritingSidebar } = require('./sidebar');
 const { newItem, importFiles, openFile } = require('./file-actions');
-const { inspectEnvironment, startContainer } = require('./environment');
+const { inspectEnvironment } = require('./environment');
 
 const VIEWER = 'latex-workshop-pdf-hook';
 const EXCLUDES = '**/{.git,node_modules,build,templates,.venv}/**';
@@ -25,7 +25,7 @@ class WritingWorkspace {
     this.building = new Set();
     this.message = 'Saved edits update the PDF automatically.';
     this.showAllFiles = false;
-    this.environment = { status: 'checking', message: 'Checking your writing tools…', canStartContainer: false };
+    this.environment = { status: 'checking', message: 'Checking your writing tools…' };
     this.environmentKey = undefined;
     this.output = vscode.window.createOutputChannel('Gatex');
     this.status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 5);
@@ -46,7 +46,6 @@ class WritingWorkspace {
       openSource: action(uri => openFile(this.project, uri)),
       selectProject: action(uri => this.openProject(uri)),
       toggleFiles: action(() => { this.showAllFiles = !this.showAllFiles; this.updateStatus(); }),
-      startContainer: action(() => this.project && startContainer(this.project)),
       checkEnvironment: action(async () => {
         if (await this.checkEnvironment(true)) await this.present(this.project, true);
       }),
@@ -74,7 +73,7 @@ class WritingWorkspace {
       project: this.project && {
         name: this.project.settings.name || path.posix.basename(this.project.root.path),
         root: this.project.root, source: this.project.source, pdf: this.project.pdf,
-        language: this.project.settings.language, engine: this.project.settings.engine,
+        language: this.project.settings.language,
       },
       projects: this.projects.map(item => ({
         name: item.settings.name || vscode.workspace.asRelativePath(item.root, true),
@@ -154,11 +153,11 @@ class WritingWorkspace {
   async checkEnvironment(force = false) {
     if (!this.project) return false;
     const project = this.project;
-    const key = `${project.configUri.toString()}:${project.settings.engine || 'pdflatex'}`;
+    const key = project.configUri.toString();
     if (!force && this.environmentKey === key) return this.environment.status === 'ready';
-    this.environment = { status: 'checking', message: 'Checking your writing tools…', canStartContainer: false };
+    this.environment = { status: 'checking', message: 'Checking your writing tools…' };
     this.updateStatus();
-    this.environment = await inspectEnvironment(project);
+    this.environment = await inspectEnvironment();
     this.environmentKey = key;
     if (this.environment.status !== 'ready') {
       this.output.appendLine(`Writing setup: missing ${this.environment.missing.join(', ')} on this environment's PATH.`);
@@ -383,7 +382,6 @@ class WritingWorkspace {
     command('gatex.newProject', () => createProject(this.context, this.output));
     command('gatex.togglePreview', () => this.toggle());
     command('gatex.build', () => this.buildSelected());
-    command('gatex.startContainer', () => this.project && startContainer(this.project));
     command('gatex.openFile', input => openFile(this.project, input));
     command('gatex.newFile', input => newItem(this.project, input));
     command('gatex.newFolder', input => newItem(this.project, input, true));

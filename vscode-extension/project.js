@@ -3,7 +3,7 @@
 // Match the deliberately small, documented project.yml format used by lwf.py.
 function parseProject(text) {
   const settings = {};
-  const keys = new Set(['name', 'type', 'language', 'engine', 'source']);
+  const keys = new Set(['name', 'type', 'language', 'source']);
   for (const [index, raw] of text.split(/\r?\n/u).entries()) {
     const line = raw.trim();
     if (!line || line.startsWith('#')) continue;
@@ -11,6 +11,8 @@ function parseProject(text) {
     const fail = message => { throw new Error(`project.yml:${index + 1}: ${message}`); };
     if (!match) fail('expected key: value (flat scalars only).');
     const key = match[1];
+    // Older projects recorded an engine. Tectonic is the only one now, so the key is ignored.
+    if (key === 'engine') continue;
     let value = match[2];
     if (!keys.has(key) || Object.hasOwn(settings, key)) fail(`unknown or duplicate key ${key}.`);
     if (value.startsWith('"')) {
