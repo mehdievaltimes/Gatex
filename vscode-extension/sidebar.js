@@ -199,9 +199,9 @@ select { margin: 0 0 12px; padding: 4px; color: var(--vscode-dropdown-foreground
     const guestsOfHost = guests(live.peers.filter(name => name !== live.detail));
     el('liveStatus').hidden = !on;
     el('liveStatus').textContent = {
-      hosting: 'Host: you\nGuests: ' + (guests(live.peers) || 'none yet') + (live.reachableOutside ? '' : '\nOnly your local network can reach you.'),
+      hosting: 'Host: you\\nGuests: ' + (guests(live.peers) || 'none yet') + (live.reachableOutside ? '' : '\\nOnly your local network can reach you.'),
       connecting: 'Connecting to ' + (live.detail || 'the host') + '…',
-      connected: 'Host: ' + (live.detail || 'unknown') + '\nGuests: ' + (guestsOfHost || 'you'),
+      connected: 'Host: ' + (live.detail || 'unknown') + '\\nGuests: ' + (guestsOfHost || 'you'),
       reconnecting: 'Connection lost. Reconnecting; your edits are kept.',
       unreachable: 'Cannot reach ' + (live.detail || 'the host') + '. Retrying; your edits are kept.',
     }[live.state] || '';

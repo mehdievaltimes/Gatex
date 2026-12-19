@@ -142,8 +142,16 @@ class WritingWorkspace {
 
   // Serialize layout operations so they never interleave.
   enqueue(action, report = false) {
+    // A click that prints nothing never reached Inkwell; a line that never gets a "running" line is stuck behind earlier work.
+    if (report) this.output.appendLine('Inkwell: received a command, waiting for earlier work to finish.');
     this.sequence = this.sequence.then(async () => {
-      if (!this.disposed && vscode.workspace.isTrusted) await action();
+      if (this.disposed) return;
+      if (!vscode.workspace.isTrusted) {
+        if (report) void vscode.window.showWarningMessage('Inkwell needs this folder to be trusted. Trust it in VS Code, then try again.');
+        return;
+      }
+      if (report) this.output.appendLine('Inkwell: running command.');
+      await action();
     }).catch(error => {
       this.output.appendLine(String(error.stack || error));
       if (report) void vscode.window.showErrorMessage(`Inkwell: ${error.message || error}`);
