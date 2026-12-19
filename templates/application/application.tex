@@ -1,4 +1,6 @@
 \documentclass[11pt]{article}
+% Statement of purpose layout: one serif font, 1-inch margins, single spacing,
+% a line between paragraphs, your name at the top, and no title page.
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage[{{ babel }}]{babel}
@@ -7,12 +9,14 @@
 \usepackage[authoryear,round]{natbib}
 \usepackage[hidelinks]{hyperref}
 
-\title{ {{ title }} }
-\author{ {{ author }} }
-\date{\today}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{8pt}
+\linespread{1.08}
+\pagestyle{plain}
 
 \begin{document}
-\maketitle
+\noindent{\large\textbf{ {{ author }} }}\hfill {{ statement_heading }}\par
+\vspace{-4pt}\noindent\rule{\textwidth}{0.4pt}\par\vspace{6pt}
 \input{sections/statement}
 \input{sections/background}
 \bibliographystyle{plainnat}

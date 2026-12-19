@@ -1,15 +1,15 @@
-\documentclass[11pt]{article}
+\documentclass{article}
+% NeurIPS 2024 layout. [preprint] shows author names and needs no anonymizing; use [final] for the camera-ready copy.
+\usepackage[preprint]{neurips_2024}
 \usepackage[T1]{fontenc}
-\usepackage{lmodern}
+\usepackage[utf8]{inputenc}
 \usepackage[{{ babel }}]{babel}
-\usepackage[margin=1in]{geometry}
-\usepackage{csquotes}
-\usepackage[authoryear,round]{natbib}
-\usepackage[hidelinks]{hyperref}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{microtype}
 
 \title{ {{ title }} }
 \author{ {{ author }} }
-\date{\today}
 
 \begin{document}
 \maketitle
@@ -18,6 +18,6 @@
 \end{abstract}
 \input{sections/introduction}
 \input{sections/conclusion}
-\bibliographystyle{plainnat}
+\bibliographystyle{unsrtnat}
 \bibliography{references}
 \end{document}
