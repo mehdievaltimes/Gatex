@@ -93,14 +93,16 @@ async function layout(next) {
   if (previous && previous !== next) void previous.destroy();
 }
 
-async function show(data) {
-  latest = data;
+async function show(encoded) {
+  latest = encoded;
   try {
+    const data = Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
     const next = await pdfjs.getDocument({ data, isEvalSupported: false }).promise;
-    if (latest !== data) { void next.destroy(); return; }
+    if (latest !== encoded) { void next.destroy(); return; }
     await layout(next);
-  } catch {
-    // A PDF caught mid-write; the next change event brings the complete file.
+  } catch (error) {
+    // A PDF caught mid-write fails to parse; the next change event brings the complete file.
+    console.warn('Gatex PDF did not render yet:', error?.message || error);
   }
 }
 

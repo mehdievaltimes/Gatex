@@ -34,8 +34,9 @@ class PdfViewer {
     this.panels.add(entry);
     const send = async () => {
       try {
-        const data = await vscode.workspace.fs.readFile(uri);
-        await panel.webview.postMessage({ type: 'pdf', data });
+        const bytes = await vscode.workspace.fs.readFile(uri);
+        // Send base64 text: webview messages do not preserve typed arrays, so raw bytes arrive unreadable.
+        await panel.webview.postMessage({ type: 'pdf', data: Buffer.from(bytes).toString('base64') });
       } catch (error) {
         this.output.appendLine(`PDF ${uri.fsPath}: ${error.message || error}`);
       }
