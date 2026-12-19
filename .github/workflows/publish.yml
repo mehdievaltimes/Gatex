@@ -1,0 +1,34 @@
+name: Publish extension
+
+# Publishes the VS Code extension when a version tag such as v1.4.0 is pushed.
+# Authentication uses the Marketplace trusted-publishing policy, so no token is stored.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install and test
+        run: |
+          npm ci --prefix vscode-extension
+          npm test --prefix vscode-extension
+
+      - name: Package
+        run: npm run package --prefix vscode-extension
+
+      - name: Publish to the Marketplace
+        working-directory: vscode-extension
+        run: npx vsce publish --oidc --packagePath "$(ls ../dist/*.vsix)"
