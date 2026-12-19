@@ -175,7 +175,7 @@
   },
   "scripts": {
     "build": "node ../scripts/build-live.js",
-    "test": "node --test test/",
+    "test": "node --test \"test/*.test.js\"",
     "package": "node ../scripts/package-extension.js"
   },
   "dependencies": {
