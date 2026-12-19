@@ -4,6 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const vscode = require('vscode');
+const { findTectonic } = require('./environment');
 
 // Errors wait for this much quiet after the last edit: the author may be mid-fix.
 const QUIET_MS = 3000;
@@ -131,10 +132,16 @@ class Builder {
     const source = path.relative(root, project.source.fsPath);
     await fs.mkdir(path.join(root, 'build'), { recursive: true });
     const args = ['--synctex', '--keep-logs', '--chatter', 'minimal', '--outdir', 'build', source];
-    this.output.appendLine(`$ tectonic ${args.join(' ')}`);
+    const program = await findTectonic();
+    if (!program) {
+      const text = 'error: Tectonic is not installed. Install it (tectonic-typesetting.github.io), then restart VS Code.';
+      this.output.appendLine(text);
+      return { code: -1, text };
+    }
+    this.output.appendLine(`$ ${program} ${args.join(' ')}`);
     return new Promise(resolve => {
       let text = '';
-      const child = spawn('tectonic', args, { cwd: root, shell: false, windowsHide: true });
+      const child = spawn(program, args, { cwd: root, shell: false, windowsHide: true });
       const take = chunk => {
         const value = chunk.toString('utf8');
         text = (text + value).slice(-65536);
