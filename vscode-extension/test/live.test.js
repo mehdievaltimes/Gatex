@@ -24,7 +24,7 @@ async function waitFor(check, what, timeout = 8000) {
     await sleep(25);
   }
 }
-const tempDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'gatex-live-'));
+const tempDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'inkwell-live-'));
 const read = (root, rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 const exists = (root, rel) => fs.existsSync(path.join(root, rel));
 async function write(session, rel, text) {
@@ -59,7 +59,7 @@ test('invites round-trip and reject damaged text', () => {
   assert.deepEqual(parsed.endpoints, [{ host: '10.0.0.2', port: 47100 }, { host: 'fd00::5', port: 47100 }]);
   assert.equal(Buffer.compare(parsed.secret, secret), 0);
   assert.equal(parsed.projectId, 'abcdefgh12');
-  assert.throws(() => parseInvite('hello'), /not a Gatex/u);
+  assert.throws(() => parseInvite('hello'), /not an Inkwell/u);
   assert.throws(() => parseInvite(invite.slice(0, -10)), /damaged|incomplete/u);
 });
 
@@ -128,11 +128,11 @@ test('live session: join, edit both ways, binaries, deletes, offline merge', asy
     // Offline: the guest leaves; both edit; the guest returns and both edits survive.
     await guest.stop();
     await write(host, 'paper.tex', read(hostRoot, 'paper.tex').replace('\\begin{document}', '\\begin{document}\n% host offline edit'));
-    fs.writeFileSync(path.join(guestRoot, 'sections/methods.tex'), 'Methods, edited while Gatex was closed.\n');
+    fs.writeFileSync(path.join(guestRoot, 'sections/methods.tex'), 'Methods, edited while Inkwell was closed.\n');
     guest = new LiveSession({ root: guestRoot, name: 'Guest' });
     assert.equal(await guest.join(localOnly(invite)), true);
     await waitFor(() => read(guestRoot, 'paper.tex').includes('% host offline edit') &&
-      read(hostRoot, 'sections/methods.tex') === 'Methods, edited while Gatex was closed.\n', 'the offline merge');
+      read(hostRoot, 'sections/methods.tex') === 'Methods, edited while Inkwell was closed.\n', 'the offline merge');
     assert.equal(read(hostRoot, 'paper.tex'), read(guestRoot, 'paper.tex'));
   } finally {
     await guest.stop();

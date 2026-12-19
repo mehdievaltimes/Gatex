@@ -65,7 +65,7 @@ test('reads located and unlocated Tectonic errors', () => {
 });
 
 test('builds, and holds errors until the author stops typing', { skip: !tectonic && 'Tectonic is not installed' }, async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatex-build-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwell-build-'));
   const main = path.join(dir, 'main.tex');
   fs.mkdirSync(path.join(dir, 'sections'));
   fs.writeFileSync(main, '\\documentclass{article}\n\\begin{document}\n\\input{sections/intro}\n\\end{document}\n');

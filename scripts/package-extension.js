@@ -12,7 +12,7 @@ const manifest = JSON.parse(fs.readFileSync(path.join(extensionDirectory, 'packa
 const vsce = path.join(extensionDirectory, 'node_modules', '@vscode', 'vsce', 'vsce');
 
 function fail(message) {
-  console.error(`Gatex packaging: ${message}`);
+  console.error(`Inkwell packaging: ${message}`);
   process.exit(1);
 }
 
@@ -58,4 +58,4 @@ if (result.error) {
 if (result.status !== 0) {
   process.exit(result.status || 1);
 }
-console.log(`Gatex extension: ${output}`);
+console.log(`Inkwell extension: ${output}`);

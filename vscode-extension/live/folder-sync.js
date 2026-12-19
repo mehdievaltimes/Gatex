@@ -16,10 +16,10 @@ const { EventEmitter } = require('node:events');
 const Y = require('yjs');
 const { diffText } = require('./vendor/open-collaboration-yjs/text-diff');
 
-const LOCAL = Symbol('gatex-local-disk');
+const LOCAL = Symbol('inkwell-local-disk');
 const WRITE_DELAY_MS = 150;
 
-const IGNORED_DIRECTORIES = new Set(['.git', '.gatex', 'build', '.vscode', 'node_modules', '.venv', '__pycache__']);
+const IGNORED_DIRECTORIES = new Set(['.git', '.inkwell', 'build', '.vscode', 'node_modules', '.venv', '__pycache__']);
 const IGNORED_NAMES = new Set(['.DS_Store', 'Thumbs.db']);
 const IGNORED_SUFFIXES = [
   '.aux', '.log', '.synctex.gz', '.synctex', '.fdb_latexmk', '.fls', '.bbl', '.blg', '.bcf', '.run.xml',

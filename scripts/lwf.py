@@ -155,7 +155,7 @@ def create(args: argparse.Namespace) -> int:
         shutil.rmtree(target)
         raise
     print(f"Created {language} {kind}: {target}")
-    print(f"Open that folder in VS Code with Gatex: {source} and its PDF open side by side. Building needs Tectonic on PATH.")
+    print(f"Open that folder in VS Code with Inkwell: {source} and its PDF open side by side. Building needs Tectonic on PATH.")
     print("Terminal build (inside the project): python3 scripts/lwf.py build")
     return 0
 

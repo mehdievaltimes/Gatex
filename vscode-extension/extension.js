@@ -17,7 +17,7 @@ function loadLive() {
 }
 
 const VIEWER = VIEW_TYPE;
-const EXCLUDES = '**/{.git,.gatex,node_modules,build,templates,.venv}/**';
+const EXCLUDES = '**/{.git,.inkwell,node_modules,build,templates,.venv}/**';
 // A file that starts a LaTeX document: \documentclass outside a comment.
 const DOCUMENT = /^[^%\n]*\\documentclass/mu;
 const MAGIC_ROOT = /^\s*%\s*!\s*tex\s+root\s*=\s*(.+?)\s*$/imu;
@@ -36,7 +36,7 @@ class WritingWorkspace {
     this.previewClosed = false;
     this.environment = { status: 'checking', message: '' };
     this.environmentKey = undefined;
-    this.output = vscode.window.createOutputChannel('Gatex');
+    this.output = vscode.window.createOutputChannel('Inkwell');
     this.viewer = new PdfViewer(context, this.output);
     context.subscriptions.push(this, this.output, this.viewer);
     this.builder = new Builder({
@@ -53,10 +53,10 @@ class WritingWorkspace {
       checkEnvironment: action(async () => {
         if (await this.checkEnvironment(true)) await this.present(this.project, true);
       }),
-      liveHost: () => vscode.commands.executeCommand('gatex.live.host'),
-      liveJoin: () => vscode.commands.executeCommand('gatex.live.join'),
-      liveCopyInvite: () => vscode.commands.executeCommand('gatex.live.copyInvite'),
-      liveStop: () => vscode.commands.executeCommand('gatex.live.stop'),
+      liveHost: () => vscode.commands.executeCommand('inkwell.live.host'),
+      liveJoin: () => vscode.commands.executeCommand('inkwell.live.join'),
+      liveCopyInvite: () => vscode.commands.executeCommand('inkwell.live.copyInvite'),
+      liveStop: () => vscode.commands.executeCommand('inkwell.live.stop'),
     });
     const LiveController = loadLive();
     if (LiveController instanceof Error) {
@@ -72,7 +72,7 @@ class WritingWorkspace {
 
   updateStatus() {
     if (this.disposed) return;
-    void vscode.commands.executeCommand('setContext', 'gatex.hasProject', Boolean(this.project));
+    void vscode.commands.executeCommand('setContext', 'inkwell.hasProject', Boolean(this.project));
     const state = this.builder.state;
     void this.sidebar?.update({
       project: this.project && { name: this.project.settings.name || path.posix.basename(this.project.root.path), configUri: this.project.configUri },
@@ -122,7 +122,7 @@ class WritingWorkspace {
     await this.select(project);
     this.previewClosed = false;
     if (!(await this.checkEnvironment(true))) {
-      await vscode.commands.executeCommand('workbench.view.extension.gatex');
+      await vscode.commands.executeCommand('workbench.view.extension.inkwell');
       return;
     }
     await this.builder.build();
@@ -146,7 +146,7 @@ class WritingWorkspace {
       if (!this.disposed && vscode.workspace.isTrusted) await action();
     }).catch(error => {
       this.output.appendLine(String(error.stack || error));
-      if (report) void vscode.window.showErrorMessage(`Gatex: ${error.message || error}`);
+      if (report) void vscode.window.showErrorMessage(`Inkwell: ${error.message || error}`);
     });
     return this.sequence;
   }
@@ -167,7 +167,7 @@ class WritingWorkspace {
 
   async readProject(configUri) {
     const folder = vscode.workspace.getWorkspaceFolder(configUri);
-    if (!folder) throw new Error('Open the project folder before using Gatex.');
+    if (!folder) throw new Error('Open the project folder before using Inkwell.');
     const data = await vscode.workspace.fs.readFile(configUri);
     const settings = parseProject(Buffer.from(data).toString('utf8'));
     const root = parent(configUri);
@@ -276,8 +276,8 @@ class WritingWorkspace {
     if (!interactive) return undefined;
     if (!candidates.length) {
       if (activeUri && path.posix.extname(activeUri.path).toLowerCase() === '.tex') {
-        void vscode.window.showWarningMessage(`${path.posix.basename(activeUri.path)} has no \\documentclass line, so there is no document to build. Start it with \\documentclass{article}, or click New paper in Gatex.`);
-      } else await vscode.commands.executeCommand('workbench.view.extension.gatex');
+        void vscode.window.showWarningMessage(`${path.posix.basename(activeUri.path)} has no \\documentclass line, so there is no document to build. Start it with \\documentclass{article}, or click New paper in Inkwell.`);
+      } else await vscode.commands.executeCommand('workbench.view.extension.inkwell');
       return undefined;
     }
     const choice = await vscode.window.showQuickPick(candidates.map(uri => ({
@@ -353,7 +353,7 @@ class WritingWorkspace {
     if (!(await this.checkEnvironment())) {
       // Existing output stays viewable without Tectonic.
       await this.ensurePreview();
-      await vscode.commands.executeCommand('workbench.view.extension.gatex');
+      await vscode.commands.executeCommand('workbench.view.extension.inkwell');
       return;
     }
     await this.showSource(project, interactive);
@@ -368,8 +368,8 @@ class WritingWorkspace {
   start() {
     const sub = this.context.subscriptions;
     const command = (name, action) => sub.push(vscode.commands.registerCommand(name, (...args) => this.enqueue(() => action(...args), true)));
-    command('gatex.newProject', () => createProject(this.context, this.output));
-    command('gatex.build', () => this.buildSelected());
+    command('inkwell.newProject', () => createProject(this.context, this.output));
+    command('inkwell.build', () => this.buildSelected());
     sub.push(this.builder);
     sub.push(vscode.window.onDidChangeActiveTextEditor(editor => {
       if (editor?.document.languageId !== 'latex') return;
@@ -407,7 +407,7 @@ class WritingWorkspace {
       await this.live?.resumePendingJoin();
       await this.open();
       if (this.project && !this.context.workspaceState.get('writingSidebarShown')) {
-        await vscode.commands.executeCommand('workbench.view.extension.gatex');
+        await vscode.commands.executeCommand('workbench.view.extension.inkwell');
         await this.context.workspaceState.update('writingSidebarShown', true);
       }
     });

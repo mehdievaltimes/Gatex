@@ -14,7 +14,7 @@ let tectonic = true;
 try { execFileSync('tectonic', ['--version']); } catch { tectonic = false; }
 
 test('jumps between source lines and PDF positions', { skip: !tectonic && 'Tectonic is not installed' }, async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatex-synctex-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inkwell-synctex-'));
   try {
     fs.mkdirSync(path.join(dir, 'sections'));
     fs.mkdirSync(path.join(dir, 'build'));

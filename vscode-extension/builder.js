@@ -11,7 +11,7 @@ const QUIET_MS = 3000;
 // Unsaved sources are saved after this pause, so the PDF follows the text.
 const SAVE_MS = 800;
 const WATCHED = new Set(['.tex', '.bib', '.sty', '.cls', '.bst', '.png', '.jpg', '.jpeg', '.pdf', '.eps']);
-const IGNORED = new Set(['build', '.git', '.gatex', 'node_modules']);
+const IGNORED = new Set(['build', '.git', '.inkwell', 'node_modules']);
 // Tectonic repeats the first error in these summaries; they say nothing new.
 const NOISE = /something bad happened inside|unrecoverable error|halted on potentially-recoverable error/u;
 
@@ -51,7 +51,7 @@ class Builder {
     this.lastEdit = 0;
     this.pending = undefined;
     this.state = { building: false, errors: 0, failed: false, message: '' };
-    this.diagnostics = vscode.languages.createDiagnosticCollection('gatex');
+    this.diagnostics = vscode.languages.createDiagnosticCollection('inkwell');
     this.saveTimers = new Map();
     this.disposables = [
       this.diagnostics,
@@ -165,7 +165,7 @@ class Builder {
       return;
     }
     const errors = parseErrors(text);
-    if (!errors.length) errors.push({ message: 'The PDF could not be built. Open the Gatex output for details.' });
+    if (!errors.length) errors.push({ message: 'The PDF could not be built. Open the Inkwell output for details.' });
     this.pending = { project, errors };
     this.publishLater();
   }

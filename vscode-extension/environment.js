@@ -29,12 +29,12 @@ async function findProgram(name, extraDirectories = []) {
   return undefined;
 }
 
-// The full path to Tectonic, or undefined when it is not installed anywhere Gatex looks.
+// The full path to Tectonic, or undefined when it is not installed anywhere Inkwell looks.
 function findTectonic() {
   return findProgram('tectonic', COMMON_DIRECTORIES);
 }
 
-// Tectonic is the only build engine. Its absence is the one setup problem Gatex reports.
+// Tectonic is the only build engine. Its absence is the one setup problem Inkwell reports.
 async function inspectEnvironment() {
   if (await findTectonic()) return { status: 'ready', missing: [], message: '' };
   return {

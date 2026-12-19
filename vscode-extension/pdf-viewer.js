@@ -1,13 +1,13 @@
 'use strict';
 
-// Gatex's own PDF tab: pdf.js in a webview, refreshed when the file changes.
+// Inkwell's own PDF tab: pdf.js in a webview, refreshed when the file changes.
 // Double-click jumps to the source line; after a build the PDF follows the cursor.
 const crypto = require('node:crypto');
 const path = require('node:path');
 const vscode = require('vscode');
 const synctex = require('./synctex');
 
-const VIEW_TYPE = 'gatex.pdf';
+const VIEW_TYPE = 'inkwell.pdf';
 
 class PdfViewer {
   constructor(context, output) {

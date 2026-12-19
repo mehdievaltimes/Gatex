@@ -14,7 +14,7 @@ const { sharedPath, isText } = require('./folder-sync');
 const { diffText } = require('./vendor/open-collaboration-yjs/text-diff');
 const { YjsTextDocumentSync } = require('./vendor/open-collaboration-yjs/yjs-text-sync');
 
-const PENDING_JOIN = 'gatex.live.pendingJoin';
+const PENDING_JOIN = 'inkwell.live.pendingJoin';
 const normalize = text => (text.includes('\r') ? text.replace(/\r\n?/gu, '\n') : text);
 
 function gitUserName(cwd) {
@@ -24,7 +24,7 @@ function gitUserName(cwd) {
 }
 
 async function liveProjectId(root) {
-  try { return JSON.parse(await fsp.readFile(path.join(root, '.gatex', 'live', 'meta.json'), 'utf8')).projectId; }
+  try { return JSON.parse(await fsp.readFile(path.join(root, '.inkwell', 'live', 'meta.json'), 'utf8')).projectId; }
   catch { return undefined; }
 }
 
@@ -66,7 +66,7 @@ class EditorBinding {
 
 class LiveController {
   /**
-   * @param host.getProject `() => project | undefined`, the selected Gatex project
+   * @param host.getProject `() => project | undefined`, the selected Inkwell project
    * @param host.output an OutputChannel
    * @param host.changed `() => void`, called when the live state changes
    */
@@ -77,26 +77,26 @@ class LiveController {
     this.bindings = new Map(); // document uri -> EditorBinding
     this.decorations = new Map(); // color -> { caret, selection }
     this.status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 4);
-    this.status.command = 'gatex.live.menu';
+    this.status.command = 'inkwell.live.menu';
     this.disposables = [this.status];
     const command = (name, action) => this.disposables.push(vscode.commands.registerCommand(name, async (...args) => {
       try { await action(...args); }
       catch (error) {
         this.log(String(error.stack || error));
-        void vscode.window.showErrorMessage(`Gatex live editing: ${error.message || error}`);
+        void vscode.window.showErrorMessage(`Inkwell live editing: ${error.message || error}`);
       }
     }));
-    command('gatex.live.host', () => this.startHosting());
-    command('gatex.live.join', () => this.join());
-    command('gatex.live.copyInvite', () => this.copyInvite());
-    command('gatex.live.stop', () => this.stop(true));
-    command('gatex.live.menu', () => this.menu());
+    command('inkwell.live.host', () => this.startHosting());
+    command('inkwell.live.join', () => this.join());
+    command('inkwell.live.copyInvite', () => this.copyInvite());
+    command('inkwell.live.stop', () => this.stop(true));
+    command('inkwell.live.menu', () => this.menu());
     this.render();
   }
 
   log(line) { this.host.output.appendLine(line); }
 
-  config(root) { return vscode.workspace.getConfiguration('gatex.live', root); }
+  config(root) { return vscode.workspace.getConfiguration('inkwell.live', root); }
 
   async displayName(root) {
     return this.config(root).get('name') || await gitUserName(root.fsPath) || require('node:os').userInfo().username;
@@ -125,8 +125,8 @@ class LiveController {
       stopped: '$(broadcast) Live: off',
     };
     this.status.text = texts[info.state] || texts.off;
-    this.status.tooltip = info.peers?.length ? `Co-authors here: ${info.peers.join(', ')}` : 'Gatex live editing';
-    // Show the item only while live; the Gatex panel starts and joins sessions.
+    this.status.tooltip = info.peers?.length ? `Co-authors here: ${info.peers.join(', ')}` : 'Inkwell live editing';
+    // Show the item only while live; the Inkwell panel starts and joins sessions.
     if (this.session) this.status.show(); else this.status.hide();
     this.host.changed();
   }
@@ -138,16 +138,16 @@ class LiveController {
         { label: '$(debug-stop) Stop live editing', id: 'stop' },
       ]
       : [{ label: '$(broadcast) Write together (host)', id: 'host' }, { label: '$(plug) Join with an invite', id: 'join' }];
-    const choice = await vscode.window.showQuickPick(items, { title: 'Gatex live editing' });
+    const choice = await vscode.window.showQuickPick(items, { title: 'Inkwell live editing' });
     if (choice?.id === 'copy') await this.copyInvite();
     else if (choice?.id === 'stop') await this.stop(true);
-    else if (choice?.id === 'host') await vscode.commands.executeCommand('gatex.live.host');
-    else if (choice?.id === 'join') await vscode.commands.executeCommand('gatex.live.join');
+    else if (choice?.id === 'host') await vscode.commands.executeCommand('inkwell.live.host');
+    else if (choice?.id === 'join') await vscode.commands.executeCommand('inkwell.live.join');
   }
 
   projectRoot() {
     const project = this.host.getProject();
-    if (!project) throw new Error('Open a Gatex project first.');
+    if (!project) throw new Error('Open an Inkwell project first.');
     if (project.root.scheme !== 'file') throw new Error('Live editing needs a project on this computer.');
     return project.root;
   }
@@ -221,7 +221,7 @@ class LiveController {
     try { await this.connect(folder.uri, parseInvite(pending.invite)); }
     catch (error) {
       this.log(String(error.stack || error));
-      void vscode.window.showErrorMessage(`Gatex live editing: ${error.message || error}`);
+      void vscode.window.showErrorMessage(`Inkwell live editing: ${error.message || error}`);
     }
   }
 
@@ -237,7 +237,7 @@ class LiveController {
     this.attachWorkspace(session, root);
     if (session.state === 'unreachable') {
       void vscode.window.showWarningMessage(
-        `Gatex cannot reach ${invite.hostName || 'the host'} yet and keeps trying. ` +
+        `Inkwell cannot reach ${invite.hostName || 'the host'} yet and keeps trying. ` +
         'If it never connects, the host may be on another network: ask a co-author on your network to host, or use a VPN you share.');
     }
   }

@@ -1,9 +1,9 @@
 {
-  "name": "gatex",
-  "displayName": "Gatex",
+  "name": "inkwell",
+  "displayName": "Inkwell",
   "description": "Write LaTeX with a live PDF beside it, and co-write in real time from your own computer.",
   "version": "0.1.3",
-  "publisher": "gatex-local",
+  "publisher": "inkwell-local",
   "license": "MIT",
   "engines": {
     "vscode": "^1.96.0"
@@ -26,114 +26,114 @@
   "activationEvents": [
     "onStartupFinished",
     "onLanguage:latex",
-    "onView:gatex.home",
+    "onView:inkwell.home",
     "workspaceContains:**/project.yml",
-    "onCustomEditor:gatex.pdf"
+    "onCustomEditor:inkwell.pdf"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": false,
-      "description": "Gatex runs the project's build helper and TeX tools. Trust the project to enable its writing workspace."
+      "description": "Inkwell runs the project's build helper and TeX tools. Trust the project to enable its writing workspace."
     },
     "virtualWorkspaces": {
       "supported": false,
-      "description": "Gatex requires a local filesystem and local build processes."
+      "description": "Inkwell requires a local filesystem and local build processes."
     }
   },
   "contributes": {
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "gatex",
-          "title": "Gatex",
-          "icon": "media/gatex.svg"
+          "id": "inkwell",
+          "title": "Inkwell",
+          "icon": "media/inkwell.svg"
         }
       ]
     },
     "views": {
-      "gatex": [
+      "inkwell": [
         {
           "type": "webview",
-          "id": "gatex.home",
+          "id": "inkwell.home",
           "name": "Writing",
-          "contextualTitle": "Gatex"
+          "contextualTitle": "Inkwell"
         }
       ]
     },
     "viewsWelcome": [
       {
-        "view": "gatex.home",
-        "contents": "Trust this folder to start writing with Gatex.\n[Manage Workspace Trust](command:workbench.trust.manage)",
+        "view": "inkwell.home",
+        "contents": "Trust this folder to start writing with Inkwell.\n[Manage Workspace Trust](command:workbench.trust.manage)",
         "when": "!isWorkspaceTrusted"
       }
     ],
     "commands": [
       {
-        "command": "gatex.newProject",
+        "command": "inkwell.newProject",
         "title": "New Paper",
-        "category": "Gatex",
+        "category": "Inkwell",
         "enablement": "isWorkspaceTrusted"
       },
       {
-        "command": "gatex.build",
+        "command": "inkwell.build",
         "title": "Build PDF",
-        "category": "Gatex",
+        "category": "Inkwell",
         "icon": "$(play)",
         "enablement": "isWorkspaceTrusted && workspaceFolderCount != 0"
       },
       {
-        "command": "gatex.live.host",
+        "command": "inkwell.live.host",
         "title": "Write Together (Host)",
-        "category": "Gatex",
-        "enablement": "gatex.hasProject && isWorkspaceTrusted"
+        "category": "Inkwell",
+        "enablement": "inkwell.hasProject && isWorkspaceTrusted"
       },
       {
-        "command": "gatex.live.join",
+        "command": "inkwell.live.join",
         "title": "Join a Co-author",
-        "category": "Gatex",
+        "category": "Inkwell",
         "enablement": "isWorkspaceTrusted"
       },
       {
-        "command": "gatex.live.copyInvite",
+        "command": "inkwell.live.copyInvite",
         "title": "Copy Live Invite",
-        "category": "Gatex"
+        "category": "Inkwell"
       },
       {
-        "command": "gatex.live.stop",
+        "command": "inkwell.live.stop",
         "title": "Stop Live Editing",
-        "category": "Gatex"
+        "category": "Inkwell"
       },
       {
-        "command": "gatex.live.menu",
+        "command": "inkwell.live.menu",
         "title": "Live Editing…",
-        "category": "Gatex"
+        "category": "Inkwell"
       }
     ],
     "menus": {
       "commandPalette": [
         {
-          "command": "gatex.live.menu",
+          "command": "inkwell.live.menu",
           "when": "false"
         }
       ],
       "editor/title": [
         {
-          "command": "gatex.build",
-          "when": "gatex.hasProject && resourceExtname == .tex && isWorkspaceTrusted",
+          "command": "inkwell.build",
+          "when": "inkwell.hasProject && resourceExtname == .tex && isWorkspaceTrusted",
           "group": "navigation@1"
         }
       ]
     },
     "configuration": {
-      "title": "Gatex",
+      "title": "Inkwell",
       "properties": {
-        "gatex.live.name": {
+        "inkwell.live.name": {
           "type": "string",
           "default": "",
           "scope": "application",
           "description": "Your name as co-authors see it during live editing. Empty uses your Git user name."
         },
-        "gatex.live.port": {
+        "inkwell.live.port": {
           "type": "integer",
           "default": 47100,
           "minimum": 0,
@@ -141,7 +141,7 @@
           "scope": "application",
           "description": "Port this computer listens on while hosting live editing. 0 picks a free port. If the port is busy, a free one is used."
         },
-        "gatex.live.forwardPort": {
+        "inkwell.live.forwardPort": {
           "type": "boolean",
           "default": true,
           "scope": "application",
@@ -151,8 +151,8 @@
     },
     "customEditors": [
       {
-        "viewType": "gatex.pdf",
-        "displayName": "Gatex PDF",
+        "viewType": "inkwell.pdf",
+        "displayName": "Inkwell PDF",
         "selector": [
           {
             "filenamePattern": "*.pdf"

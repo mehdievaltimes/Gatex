@@ -5,7 +5,7 @@
 
 const crypto = require('node:crypto');
 
-const PREFIX = 'gatex-live:1:';
+const PREFIX = 'inkwell-live:1:';
 
 function newSecret() {
   return crypto.randomBytes(32);
@@ -31,7 +31,7 @@ function createInvite({ endpoints, secret, projectId, hostName }) {
 
 function parseInvite(text) {
   const value = String(text || '').trim();
-  if (!value.startsWith(PREFIX)) throw new Error('This is not a Gatex live editing invite.');
+  if (!value.startsWith(PREFIX)) throw new Error('This is not an Inkwell live editing invite.');
   let body;
   try { body = JSON.parse(Buffer.from(value.slice(PREFIX.length), 'base64url').toString('utf8')); }
   catch { throw new Error('The invite is damaged. Ask the host to copy it again.'); }

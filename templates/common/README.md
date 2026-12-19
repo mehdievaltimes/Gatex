@@ -4,13 +4,13 @@ This standalone LaTeX {{ kind }} project uses `{{ source }}` as its root documen
 
 ## Open and write
 
-Open this folder in VS Code with Gatex installed. Install [Tectonic](https://tectonic-typesetting.github.io/), which downloads only the TeX packages a document needs on first build and caches them.
+Open this folder in VS Code with Inkwell installed. Install [Tectonic](https://tectonic-typesetting.github.io/), which downloads only the TeX packages a document needs on first build and caches them.
 
-Source and PDF open side by side. Edits are saved after a short pause and the PDF rebuilds; errors are underlined once you stop typing for 3 seconds. Use **Build PDF** in the Gatex sidebar to build now or reopen a closed PDF. Double-click PDF text to jump to its nearby source location.
+Source and PDF open side by side. Edits are saved after a short pause and the PDF rebuilds; errors are underlined once you stop typing for 3 seconds. Use **Build PDF** in the Inkwell sidebar to build now or reopen a closed PDF. Double-click PDF text to jump to its nearby source location.
 
 ## Write together
 
-To edit with co-authors in real time, click **Write together** in the Gatex sidebar and send them the invite Gatex copies. They click **Join a co-author**, paste it and choose an empty folder the first time. Every author keeps a full copy and builds their own PDF; edits made while apart merge when you connect again. Live editing keeps its history in `.gatex/`, which Git ignores.
+To edit with co-authors in real time, click **Write together** in the Inkwell sidebar and send them the invite Inkwell copies. They click **Join a co-author**, paste it and choose an empty folder the first time. Every author keeps a full copy and builds their own PDF; edits made while apart merge when you connect again. Live editing keeps its history in `.inkwell/`, which Git ignores.
 
 ## Build
 
@@ -30,11 +30,11 @@ The helper runs Tectonic, which compiles with XeTeX and runs the TeX and bibliog
 - `project.yml` stores the project name, type, language, and source. Language is descriptive metadata; change the Babel declaration and source text directly when adapting the document.
 - `scripts/lwf.py` and `.vscode/` provide portable builds and editor settings.
 
-Gatex initializes local Git history on `main` but creates no commit. Use VS Code's Source Control view to inspect and commit your work. Configure your Git identity if needed:
+Inkwell initializes local Git history on `main` but creates no commit. Use VS Code's Source Control view to inspect and commit your work. Configure your Git identity if needed:
 
 ```sh
 git config user.name "Your Name"
 git config user.email "you@example.com"
 ```
 
-Keep this folder, including its hidden configuration files, together when moving or sharing the project. The project remains ordinary LaTeX: `tectonic {{ source }}` builds it without Gatex.
+Keep this folder, including its hidden configuration files, together when moving or sharing the project. The project remains ordinary LaTeX: `tectonic {{ source }}` builds it without Inkwell.

@@ -64,7 +64,7 @@ async function python() {
       if (error.code !== 'ENOENT') throw error;
     }
   }
-  throw new Error('Gatex needs Python 3.9 or newer to create projects. Install Python, then try again.');
+  throw new Error('Inkwell needs Python 3.9 or newer to create projects. Install Python, then try again.');
 }
 
 async function repository(parent) {
@@ -97,7 +97,7 @@ async function pick(title, items) {
 async function createProject(context, output) {
   try {
     if (!vscode.workspace.isTrusted) {
-      throw new Error('Trust this folder in VS Code before creating a project. Gatex needs permission to create files and set up Git history.');
+      throw new Error('Trust this folder in VS Code before creating a project. Inkwell needs permission to create files and set up Git history.');
     }
     const kind = await pick('New project · 1 of 3 · Choose a template', [
       { label: 'Research paper', description: 'Abstract, sections, citations, and bibliography', value: 'paper' },
@@ -147,7 +147,7 @@ async function createProject(context, output) {
 
     const interpreter = await python();
     const helper = path.join(context.extensionPath, 'assets', 'scripts', 'lwf.py');
-    if (!(await exists(helper))) throw new Error('Gatex’s templates are missing. Reinstall the Gatex extension and try again.');
+    if (!(await exists(helper))) throw new Error('Inkwell’s templates are missing. Reinstall the Inkwell extension and try again.');
     const args = [
       ...interpreter.args, helper, 'create', kind, `--name=${name}`,
       '--output', destination.fsPath,
@@ -169,7 +169,7 @@ async function createProject(context, output) {
     return destination;
   } catch (error) {
     output.appendLine(String(error.stack || error));
-    const choice = await vscode.window.showErrorMessage(`Gatex: ${error.message || error}`, 'Details');
+    const choice = await vscode.window.showErrorMessage(`Inkwell: ${error.message || error}`, 'Details');
     if (choice === 'Details') output.show(true);
     return undefined;
   }

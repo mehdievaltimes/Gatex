@@ -1,4 +1,4 @@
-// Webview side of Gatex's PDF tab. Pages are drawn lazily near the viewport, and a
+// Webview side of Inkwell's PDF tab. Pages are drawn lazily near the viewport, and a
 // rebuilt PDF replaces the old one only once the visible pages are drawn, so it never flickers.
 const vscode = acquireVsCodeApi();
 const pdfjs = await import(document.body.dataset.pdfjs);
@@ -102,7 +102,7 @@ async function show(encoded) {
     await layout(next);
   } catch (error) {
     // A PDF caught mid-write fails to parse; the next change event brings the complete file.
-    console.warn('Gatex PDF did not render yet:', error?.message || error);
+    console.warn('Inkwell PDF did not render yet:', error?.message || error);
   }
 }
 

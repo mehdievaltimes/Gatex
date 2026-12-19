@@ -10,7 +10,7 @@ async function mapPort(internalPort, internalHost, log = () => {}) {
   let gateway;
   try {
     const { upnpNat } = await import('@achingbrain/nat-port-mapper');
-    const client = upnpNat({ description: 'Gatex live editing', ttl: 2 * 3600 * 1000, autoRefresh: true });
+    const client = upnpNat({ description: 'Inkwell live editing', ttl: 2 * 3600 * 1000, autoRefresh: true });
     const signal = AbortSignal.timeout(TIMEOUT_MS);
     for await (const found of client.findGateways({ signal })) {
       gateway = found;

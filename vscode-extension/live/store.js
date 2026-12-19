@@ -1,6 +1,6 @@
 'use strict';
 
-// Saves the shared document's history beside the project, in .gatex/live/, so that copies keep
+// Saves the shared document's history beside the project, in .inkwell/live/, so that copies keep
 // one common history across sessions and can merge edits made while live editing was off.
 
 const fsp = require('node:fs/promises');
@@ -12,7 +12,7 @@ const FORMAT = 1;
 class Store {
   constructor(root) {
     this.root = root;
-    this.directory = path.join(root, '.gatex', 'live');
+    this.directory = path.join(root, '.inkwell', 'live');
   }
 
   async load() {
@@ -23,7 +23,7 @@ class Store {
       throw new Error(`The live editing state in ${this.directory} is unreadable: ${error.message}`);
     }
     if (meta.format !== FORMAT || typeof meta.projectId !== 'string') {
-      throw new Error(`The live editing state in ${this.directory} was written by an incompatible Gatex version.`);
+      throw new Error(`The live editing state in ${this.directory} was written by an incompatible Inkwell version.`);
     }
     const state = await fsp.readFile(path.join(this.directory, 'state.bin'));
     return { projectId: meta.projectId, lastSynced: meta.lastSynced || {}, state: new Uint8Array(state) };
@@ -32,7 +32,7 @@ class Store {
   async save(projectId, doc, lastSynced) {
     await fsp.mkdir(this.directory, { recursive: true });
     // Keep the state out of the author's own Git history without touching their .gitignore.
-    await fsp.writeFile(path.join(this.root, '.gatex', '.gitignore'), '*\n');
+    await fsp.writeFile(path.join(this.root, '.inkwell', '.gitignore'), '*\n');
     await this.write('state.bin', Y.encodeStateAsUpdate(doc));
     await this.write('meta.json', JSON.stringify({ format: FORMAT, projectId, lastSynced }, null, 1));
   }

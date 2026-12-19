@@ -16,7 +16,7 @@ class WritingSidebar {
     this.state = { projects: [], building: false, message: '' };
     this.revision = 0;
     this.disposed = false;
-    this.disposables = [vscode.window.registerWebviewViewProvider('gatex.home', this)];
+    this.disposables = [vscode.window.registerWebviewViewProvider('inkwell.home', this)];
   }
 
   async update(state) {
@@ -31,7 +31,7 @@ class WritingSidebar {
     view.webview.options = { enableScripts: true, localResourceRoots: [] };
     const messages = view.webview.onDidReceiveMessage(message => {
       void this.receive(message).catch(error => {
-        if (!this.disposed) void vscode.window.showErrorMessage(`Gatex: ${error.message || error}`);
+        if (!this.disposed) void vscode.window.showErrorMessage(`Inkwell: ${error.message || error}`);
       });
     });
     const closed = view.onDidDispose(() => {
@@ -102,7 +102,7 @@ function html() {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}';">
-<title>Gatex</title>
+<title>Inkwell</title>
 <style nonce="${nonce}">
 :root { color-scheme: light dark; }
 body { margin: 0; padding: 14px 16px 18px; color: var(--vscode-foreground); background: var(--vscode-sideBar-background); font: var(--vscode-font-size)/1.5 var(--vscode-font-family); }

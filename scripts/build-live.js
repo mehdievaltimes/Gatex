@@ -11,7 +11,7 @@ const extensionDirectory = path.resolve(__dirname, '..', 'vscode-extension');
 const out = path.join(extensionDirectory, 'out');
 let esbuild;
 try { esbuild = require(path.join(extensionDirectory, 'node_modules', 'esbuild')); }
-catch { console.error('Gatex build: install the build dependencies first: npm ci --prefix vscode-extension'); process.exit(1); }
+catch { console.error('Inkwell build: install the build dependencies first: npm ci --prefix vscode-extension'); process.exit(1); }
 
 const result = esbuild.buildSync({
   absWorkingDir: extensionDirectory,
@@ -75,5 +75,5 @@ packages.set('pdfjs-dist', {
 const notices = [...packages.values()].sort((a, b) => a.name.localeCompare(b.name))
   .map(item => `${item.name} ${item.version} (${item.license})\n${'-'.repeat(72)}\n${item.text}\n`).join('\n');
 fs.writeFileSync(path.join(out, 'THIRD-PARTY-NOTICES.txt'),
-  `Gatex ships the following libraries: pdf.js in out/pdfjs/, the rest bundled in out/live.js.\n\n${notices}`);
-console.log(`Gatex: out/live.js and out/pdfjs/ with ${packages.size} libraries.`);
+  `Inkwell ships the following libraries: pdf.js in out/pdfjs/, the rest bundled in out/live.js.\n\n${notices}`);
+console.log(`Inkwell: out/live.js and out/pdfjs/ with ${packages.size} libraries.`);

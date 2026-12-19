@@ -9,7 +9,7 @@
 const crypto = require('node:crypto');
 const { EventEmitter } = require('node:events');
 
-const PROTOCOL = 'gatex-live/1';
+const PROTOCOL = 'inkwell-live/1';
 const HANDSHAKE_TIMEOUT_MS = 10000;
 
 const hmac = (secret, ...parts) => {
@@ -21,7 +21,7 @@ const hmac = (secret, ...parts) => {
 function deriveKeys(secret, serverNonce, clientNonce) {
   const salt = Buffer.concat([serverNonce, clientNonce]);
   const key = info => Buffer.from(crypto.hkdfSync('sha256', secret, salt, info, 32));
-  return { clientToServer: key('gatex client to server'), serverToClient: key('gatex server to client') };
+  return { clientToServer: key('inkwell client to server'), serverToClient: key('inkwell server to client') };
 }
 
 const toBuffer = data => (Buffer.isBuffer(data) ? data : Array.isArray(data) ? Buffer.concat(data) : Buffer.from(data));
@@ -181,7 +181,7 @@ function openChannel(socket, secret, info) {
     const greeting = await reader.json();
     const serverNonce = Buffer.from(String(greeting.nonce || ''), 'base64');
     if (greeting.protocol !== PROTOCOL || serverNonce.length !== 32) {
-      throw new Error('The host runs an incompatible version of Gatex live editing.');
+      throw new Error('The host runs an incompatible version of Inkwell live editing.');
     }
     const clientNonce = crypto.randomBytes(32);
     socket.send(JSON.stringify({
