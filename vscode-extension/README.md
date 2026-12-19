@@ -18,7 +18,7 @@ The paper skeleton has title, author, abstract, introduction, and conclusion fie
 
 ## Write
 
-Any folder with a `.tex` file that starts with `\documentclass` works; `project.yml` is optional. Gatex saves after a short pause and rebuilds when a source, bibliography or figure changes. Errors are underlined only after 3 seconds without typing, so a command you are still writing is not flagged. Click **Build PDF** to build now and reopen a closed PDF. Double-click text in the PDF to jump to the nearby source location. Build output is in the **Gatex** output channel.
+Any folder with a `.tex` file that starts with `\documentclass` works; `project.yml` is optional. Gatex saves after a short pause and rebuilds when a source, bibliography or figure changes. Errors are underlined only after 3 seconds without typing, so a command you are still writing is not flagged. Click **Build PDF** to build now and reopen a closed PDF. In a project with several documents, Build PDF and the PDF tab follow the file you are editing: a section file builds its root (named by its `% !TeX root` line), and each document gets its own PDF in `build/`. Double-click text in the PDF to jump to the nearby source location. Build output is in the **Gatex** output channel.
 
 ## Write together
 

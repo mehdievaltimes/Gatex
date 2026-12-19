@@ -228,11 +228,29 @@ class WritingWorkspace {
     let dir = parent(uri);
     while (dir.path === folder.uri.path || dir.path.startsWith(folder.uri.path.replace(/\/$/u, '') + '/')) {
       const config = vscode.Uri.joinPath(dir, 'project.yml');
-      if (await this.exists(config)) return this.readProject(config);
+      if (await this.exists(config)) return this.rooted(await this.readProject(config), uri);
       if (same(dir, folder.uri)) break;
       dir = parent(dir);
     }
     return this.documentFor(uri);
+  }
+
+  // A project can hold several documents. The file being edited builds its own root: the file named
+  // by a `% !TeX root` line, the file itself when it has \documentclass, or else the project's main file.
+  async rooted(project, uri) {
+    if (!uri || uri.scheme !== 'file' || path.posix.extname(uri.path).toLowerCase() !== '.tex') return project;
+    const inside = target => target.path.startsWith(project.root.path.replace(/\/$/u, '') + '/');
+    const text = await this.text(uri);
+    const magic = MAGIC_ROOT.exec(text);
+    let root = project.source;
+    if (magic) {
+      const target = vscode.Uri.joinPath(parent(uri), magic[1]);
+      if (inside(target) && await this.exists(target)) root = target;
+    } else if (DOCUMENT.test(text)) {
+      root = uri;
+    }
+    if (same(root, project.source) || !inside(root)) return project;
+    return { ...project, source: root, pdf: this.pdfFor(project.root, root) };
   }
 
   async choose(interactive) {

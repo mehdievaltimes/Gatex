@@ -16,7 +16,7 @@ Tectonic downloads packages the first time a document needs them and caches them
 
 ## Edit and build
 
-Gatex saves after a short pause and rebuilds the PDF whenever a source, bibliography or figure changes. When the text has an error, Gatex waits until you have stopped typing for 3 seconds before underlining it, so half-typed commands are not flagged. Click **Build PDF** to build now and reopen a closed PDF. Double-click PDF text to jump to its source.
+Gatex saves after a short pause and rebuilds the PDF whenever a source, bibliography or figure changes. When the text has an error, Gatex waits until you have stopped typing for 3 seconds before underlining it, so half-typed commands are not flagged. Click **Build PDF** to build now and reopen a closed PDF. In a project with several documents, Build PDF and the PDF tab follow the file you are editing: a section file builds its root (named by its `% !TeX root` line), and each document gets its own PDF in `build/`. Double-click PDF text to jump to its source.
 
 Gatex finds the document to build from `project.yml` when there is one; otherwise from a `% !TeX root = …` comment, the open file's own `\documentclass`, or the one document beside a section file. The PDF and logs go to `build/` next to it.
 
