@@ -13,6 +13,7 @@ from pathlib import Path
 
 FRAMEWORK = Path(__file__).resolve().parent.parent
 CONFIG_KEYS = {"name", "type", "language", "source"}
+KINDS = ("paper", "homework", "application")
 # Older projects recorded an engine. Tectonic is the only engine now, so the key is ignored.
 LEGACY_KEYS = {"engine"}
 
@@ -99,7 +100,7 @@ def create(args: argparse.Namespace) -> int:
     if not (templates / "locales").is_dir():
         raise ProjectError("Creating projects requires the framework checkout. This project's copied helper can build and initialize Git independently.")
     locales = sorted(p.stem for p in (templates / "locales").glob("*.json"))
-    kind = args.kind or input("Project type (paper/notes) [paper]: ").strip() or "paper"
+    kind = args.kind or input(f"Project type ({'/'.join(KINDS)}) [paper]: ").strip() or "paper"
     name = args.name if args.name is not None else input("Project name: ").strip()
     if args.language:
         language = args.language
@@ -107,8 +108,8 @@ def create(args: argparse.Namespace) -> int:
         language = input(f"Language ({'/'.join(locales)}) [en]: ").strip() or "en"
     else:
         language = locales[0] if locales else "en"
-    if kind not in {"paper", "notes"}:
-        raise ProjectError("Choose paper or notes.")
+    if kind not in KINDS:
+        raise ProjectError(f"Choose {', '.join(KINDS)}.")
     if not valid_name(name):
         raise ProjectError("Invalid project name: use a portable folder name without separators, reserved characters/device names, controls, or trailing dots/spaces.")
     if language not in locales:
@@ -248,7 +249,7 @@ def main() -> int:
     sub = parser.add_subparsers(dest="command")
     if (FRAMEWORK / "templates" / "locales").is_dir():
         creator = sub.add_parser("create", help="create a standalone project with VS Code and Git defaults")
-        creator.add_argument("kind", nargs="?", choices=("paper", "notes"))
+        creator.add_argument("kind", nargs="?", choices=KINDS)
         creator.add_argument("--name")
         creator.add_argument("--language")
         creator.add_argument("--output", help="new destination (use a sibling of the framework checkout)")

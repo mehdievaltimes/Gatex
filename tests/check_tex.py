@@ -44,7 +44,8 @@ def verify(kind: str, language: str, work: Path) -> None:
     assert invoke(["git", "status", "--porcelain"], project).stdout == before
     successful(invoke(command, project))
 
-    section = project / "sections" / ("introduction.tex" if kind == "paper" else "notes.tex")
+    section = project / "sections" / {"paper": "introduction.tex", "homework": "problems.tex",
+                                       "application": "statement.tex"}[kind]
     content = section.read_text(encoding="utf-8")
     section.write_text(content + "\nA new sentence for the live PDF preview.\n", encoding="utf-8")
     started = time.perf_counter()
@@ -68,8 +69,8 @@ def main() -> None:
         raise SystemExit("Missing tools on PATH: " + ", ".join(missing))
     with tempfile.TemporaryDirectory(prefix="lwf TeX unicode ") as directory:
         work = Path(directory)
-        verify("paper", "en", work)
-        verify("notes", "en", work)
+        for kind in ("paper", "homework", "application"):
+            verify(kind, "en", work)
 
 
 if __name__ == "__main__":

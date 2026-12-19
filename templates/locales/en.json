@@ -1,13 +1,18 @@
 {
   "babel": "english",
   "paper_title": "",
-  "notes_title": "",
+  "homework_title": "",
+  "application_title": "",
   "author": "",
   "abstract_text": "",
   "introduction_heading": "Introduction",
   "introduction_text": "",
   "conclusion_heading": "Conclusion",
   "conclusion_text": "",
-  "notes_heading": "Notes",
-  "notes_text": ""
+  "homework_heading": "Problem 1",
+  "homework_text": "",
+  "statement_heading": "Statement of Purpose",
+  "statement_text": "",
+  "background_heading": "Background",
+  "background_text": ""
 }

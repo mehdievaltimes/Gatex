@@ -24,7 +24,7 @@ The helper runs Tectonic, which compiles with XeTeX and runs the TeX and bibliog
 
 ## Files and history
 
-- `{{ source }}` is the root document. Paper sections are in `sections/`; notes have a single editable section file.
+- `{{ source }}` is the root document. Sections are in `sections/`; each template has its own starter sections.
 - `references.bib` starts empty. Add entries and cite them from the document.
 - Put figures in `figures/`. Add further LaTeX packages or classes to the source as needed; Tectonic downloads the packages it uses.
 - `project.yml` stores the project name, type, language, and source. Language is descriptive metadata; change the Babel declaration and source text directly when adapting the document.

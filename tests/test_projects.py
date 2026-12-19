@@ -53,8 +53,8 @@ class ProjectIntegrationTests(unittest.TestCase):
     def assert_success(self, result: subprocess.CompletedProcess) -> None:
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_paper_and_notes_remain_standalone_after_moving(self) -> None:
-        for kind, language in (("paper", "en"), ("notes", "en")):
+    def test_templates_remain_standalone_after_moving(self) -> None:
+        for kind, language in (("paper", "en"), ("homework", "en"), ("application", "en")):
             with self.subTest(kind=kind, language=language):
                 original = self.root / f"Original {kind}"
                 name = "María's Research"
@@ -139,8 +139,8 @@ class ProjectIntegrationTests(unittest.TestCase):
         parent = self.root / "Existing repository"
         parent.mkdir()
         self.git(parent, "init")
-        project = parent / "Notes"
-        self.assert_success(self.create(project, kind="notes", extra=("--no-git",)))
+        project = parent / "Homework"
+        self.assert_success(self.create(project, kind="homework", extra=("--no-git",)))
         self.assertFalse((project / ".git").exists())
         result = self.run_cli("init-git", str(project))
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)

@@ -12,9 +12,9 @@ Gatex 0.1.3 is distributed as a local VSIX with extension ID `gatex-local.gatex`
 
 ## Create a project
 
-Click **New paper**, choose **Research paper** or **Notes**, enter a project name, and choose a parent folder. Gatex creates a standalone folder with an English LaTeX skeleton, an empty bibliography file, editor settings, a build helper, and local Git history. It never overwrites an existing destination or commits files automatically.
+Click **New paper**, choose **Research paper**, **Homework**, or **Application**, enter a project name, and choose a parent folder. Gatex creates a standalone folder with an English LaTeX skeleton, an empty bibliography file, editor settings, a build helper, and local Git history. It never overwrites an existing destination or commits files automatically.
 
-The paper skeleton has title, author, abstract, introduction, and conclusion fields. The notes skeleton has title, author, and a notes section. Both use the standard `article` class and can be adapted to a publisher's class and submission requirements.
+The paper skeleton has title, author, abstract, introduction, and conclusion fields. The homework skeleton has title, author, and numbered problem sections. The application skeleton has title, author, statement, and background sections with a bibliography. Both use the standard `article` class and can be adapted to a publisher's class and submission requirements.
 
 ## Write
 

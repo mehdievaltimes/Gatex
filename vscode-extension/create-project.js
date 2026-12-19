@@ -101,7 +101,8 @@ async function createProject(context, output) {
     }
     const kind = await pick('New project · 1 of 3 · Choose a template', [
       { label: 'Research paper', description: 'Abstract, sections, citations, and bibliography', value: 'paper' },
-      { label: 'Notes', description: 'A compact document for research notes and references', value: 'notes' },
+      { label: 'Homework', description: 'Problem sets with a title, name, and numbered problems', value: 'homework' },
+      { label: 'Application', description: 'A statement, background section, and references', value: 'application' },
     ]);
     if (!kind) return;
     const name = await vscode.window.showInputBox({

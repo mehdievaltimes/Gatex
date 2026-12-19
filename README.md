@@ -9,7 +9,7 @@ Gatex keeps documents local. It provides no online editor, build service, or ser
 Install VS Code 1.96+ and [Tectonic](https://tectonic-typesetting.github.io/) (about 20 MB; it downloads only the TeX packages a document uses). Python 3.9+ is needed only to create projects from templates. Install the Gatex VSIX from `dist/gatex-0.1.3.vsix` through **Extensions → … → Install from VSIX…**. Gatex needs no other extension: it builds with Tectonic and shows the PDF in its own tab. If LaTeX Workshop is installed, uninstall or disable it for writing projects, or it will also build on save.
 
 1. Open a trusted folder in VS Code and click the Gatex document icon.
-2. Click **New paper**, choose **Research paper** or **Notes**, name the project, and choose where to save it. Or open any folder that has a `.tex` file starting with `\documentclass`.
+2. Click **New paper**, choose **Research paper**, **Homework**, or **Application**, name the project, and choose where to save it. Or open any folder that has a `.tex` file starting with `\documentclass`.
 3. Open the folder. The source and the PDF open side by side.
 
 Tectonic downloads packages the first time a document needs them and caches them, so later builds can run offline.
@@ -38,7 +38,8 @@ VS Code's undo can revert a co-author's recent change in the same file. A rename
 | Template | Structure |
 | --- | --- |
 | Research paper | Blank title, author, abstract, introduction, conclusion, and bibliography |
-| Notes | Blank title, author, notes section, and bibliography |
+| Homework | Title, name, and numbered problem sections |
+| Application | Title, author, statement, background, and bibliography |
 
 The English starters contain no sample prose or bibliography entries. Add your own content and citation records. The starters build with Tectonic, which reads UTF-8 source directly; add `fontspec` when your document needs system fonts.
 
@@ -48,7 +49,7 @@ From a framework checkout, create a standalone project with Python 3.9+ and Git:
 
 ```sh
 python3 scripts/lwf.py create paper --name "My Paper" --output "../My Paper"
-python3 scripts/lwf.py create notes --name "Reading Notes" --output "../Reading Notes"
+python3 scripts/lwf.py create homework --name "Problem Set 1" --output "../Problem Set 1"
 ```
 
 On Windows, use `py -3` in place of `python3`. Gatex creates a new folder, copies the complete template and build helper, and initializes Git on `main` without making a commit. Existing destinations are never overwritten. Use `--no-git` when you deliberately want a project inside an existing repository.
@@ -66,7 +67,7 @@ The build helper runs Tectonic, which must be on `PATH`. It keeps intermediate f
 ```text
 my-project/
 ├── .vscode/             # editor, build, and preview settings
-├── paper.tex            # notes.tex in Notes projects
+├── paper.tex            # homework.tex or application.tex in those projects
 ├── references.bib       # add citation records here
 ├── sections/            # editable document sections
 ├── figures/

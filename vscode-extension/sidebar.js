@@ -125,7 +125,7 @@ select { margin: 0 0 12px; padding: 4px; color: var(--vscode-dropdown-foreground
 .setup { margin: 0 0 13px; padding: 12px; border: 1px solid var(--vscode-widget-border, var(--vscode-sideBarSectionHeader-border, transparent)); border-radius: 4px; }
 .setup p { overflow-wrap: anywhere; }
 .live { margin-top: 14px; }
-.live p { margin-bottom: 8px; overflow-wrap: anywhere; }
+.live p { margin-bottom: 8px; overflow-wrap: anywhere; white-space: pre-line; }
 @media (max-width: 230px) { .pair { grid-template-columns: 1fr; } body { padding: 12px; } }
 </style>
 </head>
@@ -195,12 +195,13 @@ select { margin: 0 0 12px; padding: 4px; color: var(--vscode-dropdown-foreground
     el('build').disabled = state.building;
     el('build').textContent = state.building ? 'Building…' : 'Build PDF';
     el('status').textContent = state.message || '';
-    const others = live.peers.length ? ' With ' + live.peers.join(', ') + '.' : '';
+    const guests = list => list.length ? list.join(', ') : '';
+    const guestsOfHost = guests(live.peers.filter(name => name !== live.detail));
     el('liveStatus').hidden = !on;
     el('liveStatus').textContent = {
-      hosting: 'Live.' + (others || ' Send the invite to your co-authors.') + (live.reachableOutside ? '' : ' Only your local network can reach you.'),
+      hosting: 'Host: you\nGuests: ' + (guests(live.peers) || 'none yet') + (live.reachableOutside ? '' : '\nOnly your local network can reach you.'),
       connecting: 'Connecting to ' + (live.detail || 'the host') + '…',
-      connected: 'Live with ' + (live.detail || 'the host') + '.' + others,
+      connected: 'Host: ' + (live.detail || 'unknown') + '\nGuests: ' + (guestsOfHost || 'you'),
       reconnecting: 'Connection lost. Reconnecting; your edits are kept.',
       unreachable: 'Cannot reach ' + (live.detail || 'the host') + '. Retrying; your edits are kept.',
     }[live.state] || '';

@@ -14,7 +14,7 @@ Click the **Gatex document icon** in the left activity bar. If it was hidden man
 
 ## Creating a project fails
 
-The sidebar's **New paper** button includes English paper and notes templates. It needs Python 3.9+ and Git available where the extension runs. Install them and restart VS Code if its `PATH` has changed. The CLI remains available from a framework checkout as `python3 scripts/lwf.py create` (`py -3 scripts/lwf.py create` on Windows).
+The sidebar's **New paper** button includes English paper, homework, and application templates. It needs Python 3.9+ and Git available where the extension runs. Install them and restart VS Code if its `PATH` has changed. The CLI remains available from a framework checkout as `python3 scripts/lwf.py create` (`py -3 scripts/lwf.py create` on Windows).
 
 Choose a new destination folder name: Gatex never overwrites an existing folder. For independent Git history, choose a parent outside an existing repository. If you deliberately want an existing repository to track the new document, choose the picker's parent-repository option; it uses the creator's `--no-git` mode.
 
