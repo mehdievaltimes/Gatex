@@ -2,7 +2,7 @@
   "name": "inkwell",
   "displayName": "Inkwell",
   "description": "Write LaTeX with a live PDF beside it, and co-write in real time from your own computer.",
-  "version": "0.1.3",
+  "version": "1.4.0",
   "publisher": "inkwell-local",
   "license": "MIT",
   "repository": {
@@ -123,6 +123,22 @@
         {
           "command": "inkwell.live.menu",
           "when": "false"
+        },
+        {
+          "command": "inkwell.live.host",
+          "when": "false"
+        },
+        {
+          "command": "inkwell.live.join",
+          "when": "false"
+        },
+        {
+          "command": "inkwell.live.copyInvite",
+          "when": "false"
+        },
+        {
+          "command": "inkwell.live.stop",
+          "when": "false"
         }
       ],
       "editor/title": [
@@ -141,20 +157,6 @@
           "default": "",
           "scope": "application",
           "description": "Your name as co-authors see it during live editing. Empty uses your Git user name."
-        },
-        "inkwell.live.port": {
-          "type": "integer",
-          "default": 47100,
-          "minimum": 0,
-          "maximum": 65535,
-          "scope": "application",
-          "description": "Port this computer listens on while hosting live editing. 0 picks a free port. If the port is busy, a free one is used."
-        },
-        "inkwell.live.forwardPort": {
-          "type": "boolean",
-          "default": true,
-          "scope": "application",
-          "description": "While hosting, ask your router (UPnP) to forward a public port, so that co-authors on other networks can connect."
         }
       }
     },

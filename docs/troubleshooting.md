@@ -8,7 +8,7 @@ Until Tectonic is found, Inkwell builds nothing; an existing PDF still opens.
 
 ## The Inkwell sidebar is missing
 
-Inkwell 0.1.3 is a local extension package, `dist/inkwell-0.1.3.vsix` in the framework checkout. It is not published on the Marketplace or bundled into generated projects. Click **Extensions → … → Install from VSIX…** and select the package. Click **Reload** if prompted, or close and reopen the window. Check that Inkwell (`inkwell-local.inkwell`) is installed. If LaTeX Workshop is installed too, disable it: it builds on save by default and adds its own sidebar.
+Inkwell 1.4.0 is a local extension package, `dist/inkwell-1.4.0.vsix` in the framework checkout. It is not published on the Marketplace or bundled into generated projects. Click **Extensions → … → Install from VSIX…** and select the package. Click **Reload** if prompted, or close and reopen the window. Check that Inkwell (`inkwell-local.inkwell`) is installed. If LaTeX Workshop is installed too, disable it: it builds on save by default and adds its own sidebar.
 
 Click the **Inkwell document icon** in the left activity bar. If it was hidden manually, right-click the activity bar and enable **Inkwell**. Inkwell requires VS Code 1.96+ and a trusted workspace. Open a folder, rather than a single `.tex` file. Use the dropdown when a folder contains several `project.yml` projects.
 

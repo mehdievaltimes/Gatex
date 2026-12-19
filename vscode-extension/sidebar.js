@@ -132,8 +132,7 @@ select { margin: 0 0 12px; padding: 4px; color: var(--vscode-dropdown-foreground
 <body>
   <section id="empty">
     <h1>Start writing</h1>
-    <p class="muted">Start a new paper, or open a folder with a .tex file.</p>
-    <div class="actions">
+        <div class="actions">
       <button data-action="newProject">New paper</button>
       <button class="secondary" data-action="openFolder">Open folder</button>
       <button class="secondary" data-action="liveJoin">Join a co-author</button>
